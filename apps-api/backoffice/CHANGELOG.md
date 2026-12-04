@@ -1,5 +1,14 @@
 # @api/backoffice
 
+## 1.30.2
+
+### Patch Changes
+
+- [#601](https://github.com/PPLEThai/pple-today/pull/601) [`bd215b6`](https://github.com/PPLEThai/pple-today/commit/bd215b65272ed37317ad4435528d28f3382977f4) Thanks [@PanJ](https://github.com/PanJ)! - Optimize top PostgreSQL slow queries across feed, recommendation functions, and address lookups: add missing indexes on `PostAttachment(postId)`, `FeedItemScore(userId, score DESC, feedItemId DESC)`, `FeedItemScore(expiresAt)`, and `MiniAppRole(miniAppId)`; prune expired `FeedItemScore` cache rows in the migration and opportunistically on regeneration; pre-aggregate co-follower CTEs in `get_candidate_topic_by_follower` and `get_candidate_user_by_follower`; split logged-in feed hydration and pre-resolve candidate IDs in topic/following feeds; and cache static Thai address lookups in memory.
+
+- Updated dependencies [[`bd215b6`](https://github.com/PPLEThai/pple-today/commit/bd215b65272ed37317ad4435528d28f3382977f4)]:
+  - @pple-today/database@1.14.1
+
 ## 1.30.1
 
 ### Patch Changes
