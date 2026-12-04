@@ -33,8 +33,8 @@ const MAX_CURSOR_LENGTH = 1024
  *
  * - `GET /.pple/deploy-probe` echoes `x-pple-deploy-probe`.
  * - `GET /.pple/declaration` is what PPLE Today provides.
- * - `POST /.pple/registry/today-global-feed/items` is a Sweep page.
- * - `/.pple/registry/today-visible-mini-apps` is a Consumer's Service call.
+ * - `POST /.pple/registry/global-feed/items` is a Sweep page of `today/global-feed`.
+ * - `/.pple/registry/visible-mini-apps` is a Consumer's call of `today/visible-mini-apps`.
  */
 export async function handleBridgeRequest(
   request: Request,

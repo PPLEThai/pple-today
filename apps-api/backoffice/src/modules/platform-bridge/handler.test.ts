@@ -180,7 +180,7 @@ describe('handleBridgeRequest', () => {
     const deps = makeDeps({ globalFeedPage: vi.fn().mockResolvedValue(ok(page)) })
     const request = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-global-feed/items',
+      path: '/.pple/registry/global-feed/items',
       body: JSON.stringify({ cursor: 'cursor-1' }),
       headers: { 'content-type': 'application/json', 'x-pple-registry-kind': 'dataset' },
     })
@@ -194,7 +194,7 @@ describe('handleBridgeRequest', () => {
     const deps = makeDeps()
     const request = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-global-feed/items',
+      path: '/.pple/registry/global-feed/items',
       body: JSON.stringify({ cursor: null }),
     })
     await handleBridgeRequest(request, deps)
@@ -205,7 +205,7 @@ describe('handleBridgeRequest', () => {
     const deps = makeDeps({ globalFeedPage: vi.fn().mockResolvedValue(err(new Error('db'))) })
     const request = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-global-feed/items',
+      path: '/.pple/registry/global-feed/items',
       body: JSON.stringify({ cursor: null }),
     })
     expect((await handleBridgeRequest(request, deps)).status).toBe(500)
@@ -214,7 +214,7 @@ describe('handleBridgeRequest', () => {
   test('answers 404 for an Object Type it does not declare', async () => {
     const request = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-global-feed/other',
+      path: '/.pple/registry/global-feed/other',
       body: JSON.stringify({ cursor: null }),
     })
     expect((await handleBridgeRequest(request, makeDeps())).status).toBe(404)
@@ -225,10 +225,10 @@ describe('handleBridgeRequest', () => {
     const deps = makeDeps({ listVisibleMiniApps: vi.fn().mockResolvedValue(ok(listed)) })
     const request = await platformRequest({
       method: 'GET',
-      path: '/.pple/registry/today-visible-mini-apps',
+      path: '/.pple/registry/visible-mini-apps',
       headers: {
         'x-pple-consumer': 'some-app',
-        'x-pple-entry': 'today-visible-mini-apps',
+        'x-pple-entry': 'today/visible-mini-apps',
         'x-pple-identity': identity(),
       },
     })
@@ -245,7 +245,7 @@ describe('handleBridgeRequest', () => {
     const deps = makeDeps()
     const request = await platformRequest({
       method: 'GET',
-      path: '/.pple/registry/today-visible-mini-apps/',
+      path: '/.pple/registry/visible-mini-apps/',
       headers: { 'x-pple-identity': identity({ activeRole: '', extraRoles: ['tto'] }) },
     })
     expect((await handleBridgeRequest(request, deps)).status).toBe(200)
@@ -255,14 +255,14 @@ describe('handleBridgeRequest', () => {
   test('refuses other methods and paths on the mini-apps Service', async () => {
     const post = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-visible-mini-apps',
+      path: '/.pple/registry/visible-mini-apps',
       headers: { 'x-pple-identity': identity() },
     })
     expect((await handleBridgeRequest(post, makeDeps())).status).toBe(405)
 
     const deeper = await platformRequest({
       method: 'GET',
-      path: '/.pple/registry/today-visible-mini-apps/x',
+      path: '/.pple/registry/visible-mini-apps/x',
       headers: { 'x-pple-identity': identity() },
     })
     expect((await handleBridgeRequest(deeper, makeDeps())).status).toBe(404)
@@ -278,7 +278,7 @@ describe('mounted on Elysia', () => {
     })
     const request = await platformRequest({
       method: 'POST',
-      path: '/.pple/registry/today-global-feed/items?x=%2F',
+      path: '/.pple/registry/global-feed/items?x=%2F',
       body: JSON.stringify({ cursor: 'c' }),
       headers: { 'content-type': 'application/json' },
     })

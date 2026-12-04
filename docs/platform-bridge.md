@@ -14,8 +14,8 @@ Bridge Address `https://today-v2-api.peoplesparty.or.th`, created 2026-12-04.
 | --- | --- |
 | `GET /.pple/deploy-probe` | Echoes `x-pple-deploy-probe`. |
 | `GET /.pple/declaration` | What PPLE Today provides (`declaration.ts`). Read only on `pple bridge refresh`. |
-| `POST /.pple/registry/today-global-feed/items` | One Sweep page of the global feed Dataset. |
-| `GET /.pple/registry/today-visible-mini-apps` | The visible mini-apps Service. |
+| `POST /.pple/registry/global-feed/items` | One Sweep page of the global feed Dataset. |
+| `GET /.pple/registry/visible-mini-apps` | The visible mini-apps Service. |
 
 Every request, handled or not, is answered `401` unless its `v2` signature
 checks out against `PPLE_BRIDGE_SIGNING_SECRET`. With the variable unset,
@@ -23,11 +23,15 @@ everything under `/.pple/` is `401`.
 
 ## What it provides
 
-- **`today-global-feed`** (Dataset, Public, level `public`): Object Type
+Both entries sit under the `today` Namespace. The platform calls each at its
+path under the Namespace (`/.pple/registry/global-feed/…`), and Consumers use
+the full name (`today/global-feed`).
+
+- **`today/global-feed`** (Dataset, Public, level `public`): Object Type
   `items`, one object per published post or poll of the last 90 days, as an
   anonymous viewer of `GET /feed/me` sees them (no announcements, no
   per-viewer reaction or vote). Swept hourly, paged by `id`.
-- **`today-visible-mini-apps`** (Service, Private, `userToken: required`):
+- **`today/visible-mini-apps`** (Service, Private, `userToken: required`):
   `GET /` answers `{ miniApps }`, the same list `GET /mini-app` gives the
   person. Roles are `pple-ad:` + the Identity's `effective.activeRole` and
   `effective.extraRoles`, so Delegation passes through. Draft/Beta access
@@ -42,7 +46,7 @@ everything under `/.pple/` is `401`.
    `PPLE_BRIDGE_SIGNING_SECRET` and roll the API.
 3. Probe again (`pple bridge set-address <same url> --app proud-ruby-toucan`), then
    `pple bridge refresh --app proud-ruby-toucan` to apply the declaration.
-4. Try the Dataset without storing anything: `pple registry sweep today-global-feed --app proud-ruby-toucan`.
+4. Try the Dataset without storing anything: `pple registry sweep today/global-feed --app proud-ruby-toucan`.
 5. The Owner files the ListingRequests (`pple request listing <name> --app proud-ruby-toucan`).
    Listing needs the Bridge to be Live.
 
