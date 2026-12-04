@@ -6,14 +6,20 @@ import { GLOBAL_FEED_WINDOW_DAYS } from './global-feed'
  * Owner or a Collaborator runs `pple bridge refresh`, and applies it whole or
  * not at all. Every entry is sent every time: one left out is withdrawn.
  *
- * Entry names are folder names: lowercase, digits and hyphens.
+ * Every entry sits under the `today` Namespace. An entry's `name` here is its
+ * folder path under the Namespace, which is also the path the platform calls
+ * (`/.pple/registry/<name>/…`); Consumers use the full name (`today/<name>`).
  */
-export const GLOBAL_FEED_ENTRY = 'today-global-feed'
-export const VISIBLE_MINI_APPS_ENTRY = 'today-visible-mini-apps'
+export const NAMESPACE = 'today'
+export const GLOBAL_FEED_ENTRY = 'global-feed'
+export const VISIBLE_MINI_APPS_ENTRY = 'visible-mini-apps'
+export const GLOBAL_FEED_FULL_NAME = `${NAMESPACE}/${GLOBAL_FEED_ENTRY}`
+export const VISIBLE_MINI_APPS_FULL_NAME = `${NAMESPACE}/${VISIBLE_MINI_APPS_ENTRY}`
 
 const globalFeedEntryMd = `---
 title: ฟีดรวม PPLE Today
 kind: dataset
+namespace: ${NAMESPACE}
 description: โพสต์และโพลที่เผยแพร่ในฟีดรวมของ PPLE Today ย้อนหลัง ${GLOBAL_FEED_WINDOW_DAYS} วัน เหมือนที่ผู้ไม่ได้เข้าสู่ระบบเห็น
 visibility: public
 level: public
@@ -105,7 +111,7 @@ Filter on \`type\` or \`authorId\`; sort on \`publishedAt\`.
 ## Example
 
 \`\`\`ts
-const page = await readDataset(env, "${GLOBAL_FEED_ENTRY}", "items", {
+const page = await readDataset(env, "${GLOBAL_FEED_FULL_NAME}", "items", {
   filter: { type: "POST" },
   sort: "-publishedAt",
   limit: 20,
@@ -166,6 +172,7 @@ const globalFeedItemsMock = [
 const visibleMiniAppsEntryMd = `---
 title: มินิแอปที่ผู้ใช้เห็นใน PPLE Today
 kind: service
+namespace: ${NAMESPACE}
 description: รายการมินิแอปที่ผู้ใช้ที่เข้าสู่ระบบอยู่เห็นในหน้ามินิแอปของ PPLE Today ตามบทบาทของผู้ใช้
 visibility: private
 userToken: required
@@ -232,7 +239,7 @@ These carry no \`x-pple-error\` header: they are this Service's own.
 ## Example
 
 \`\`\`ts
-const res = await callService(env, "${VISIBLE_MINI_APPS_ENTRY}", "", { method: "GET" }, { userToken });
+const res = await callService(env, "${VISIBLE_MINI_APPS_FULL_NAME}", "", { method: "GET" }, { userToken });
 const { miniApps } = await res.json();
 \`\`\`
 `
