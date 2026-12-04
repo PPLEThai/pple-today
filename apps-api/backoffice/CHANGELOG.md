@@ -1,5 +1,11 @@
 # @api/backoffice
 
+## 1.30.1
+
+### Patch Changes
+
+- [#599](https://github.com/PPLEThai/pple-today/pull/599) [`34a5c96`](https://github.com/PPLEThai/pple-today/commit/34a5c9605e263a8b3fa5d3ae660585442402a2b1) Thanks [@PanJ](https://github.com/PanJ)! - Declare PPLE Today's Bridge entries under the `today` Namespace: `today/global-feed` and `today/visible-mini-apps`. The platform now calls them at `/.pple/registry/global-feed/items` and `/.pple/registry/visible-mini-apps`; the old `today-global-feed` and `today-visible-mini-apps` paths are gone.
+
 ## 1.30.0
 
 ### Minor Changes
