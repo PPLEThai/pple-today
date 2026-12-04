@@ -15,6 +15,8 @@ import { AdminController } from './modules/admin'
 // Internal (CronJob-only) route, kept out of ApplicationApiSchema so clients
 // never see it in their typed route tree.
 import { NotificationCallbackSweepController } from './modules/notification/callback-sweep'
+// pple-platform Bridge (/.pple/*): platform-only, signed, also kept out of the schema.
+import { PlatformBridgeController } from './modules/platform-bridge'
 import { VersionController } from './modules/version'
 import { ConfigServicePlugin } from './plugins/config'
 
@@ -72,6 +74,7 @@ let app = new Elysia()
     AdminController,
     VersionController,
     NotificationCallbackSweepController,
+    PlatformBridgeController,
   ])
 
 if (process.env.ENABLE_SWAGGER === 'true') {

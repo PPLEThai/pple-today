@@ -240,6 +240,12 @@ export const envSchema = t.Object({
       description: 'Bearer token for the pple-platform notification-response relay',
     })
   ),
+  PPLE_BRIDGE_SIGNING_SECRET: t.Optional(
+    t.String({
+      description:
+        "Signing secret of PPLE Today's Bridge on the pple-platform (ADR-0063). Every request to /.pple/* must carry the platform's v2 signature made with it; when unset, every such request is answered 401.",
+    })
+  ),
   NOTIFICATION_CALLBACK_SWEEP_TOKEN: t.Optional(
     t.String({
       description:
