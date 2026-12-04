@@ -43,11 +43,11 @@ WITH
         GROUP BY uf."followingId"
     ),
     candidate_user AS (
-        SELECT user_id, weight FROM common_followed_one_hop
+        SELECT cfoh.user_id, cfoh.weight FROM common_followed_one_hop cfoh
             UNION ALL
-        SELECT user_id, weight FROM one_hop_follows
+        SELECT ohf.user_id, ohf.weight FROM one_hop_follows ohf
             UNION ALL
-        SELECT user_id, weight FROM common_followed
+        SELECT cf.user_id, cf.weight FROM common_followed cf
     ),
     count_candidate_user AS (
         SELECT
