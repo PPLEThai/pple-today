@@ -44,6 +44,10 @@ model PostAttachment {
   updatedAt DateTime @updatedAt
 
   post Post @relation(fields: [postId], references: [feedItemId], onDelete: Cascade)
+
+  // Postgres does not auto-index foreign keys. Without this index, every feed
+  // query that joins Post -> PostAttachment runs a full table scan per post.
+  @@index([postId])
 }
 
 model PostHashTag {

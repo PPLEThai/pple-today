@@ -65,7 +65,12 @@ model FeedItemScore {
 
   @@id([userId, feedItemId])
   @@index([feedItemId])
-  @@index([userId])
+  // Serves the personalized feed query (`WHERE userId = ? ORDER BY score DESC,
+  // feedItemId DESC LIMIT ?`) without sorting all scored rows first, and also
+  // covers `userId`-only lookups (replacing the redundant single-column index).
+  @@index([userId, score(sort: Desc), feedItemId(sort: Desc)])
+  // Supports bounded cleanup of expired rows so stale cache entries do not bloat.
+  @@index([expiresAt])
 }
 
 model FeedItemReaction {
