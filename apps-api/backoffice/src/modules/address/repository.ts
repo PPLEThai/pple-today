@@ -4,29 +4,57 @@ import Elysia from 'elysia'
 import { err, ok } from 'neverthrow'
 
 import { PrismaServicePlugin } from '../../plugins/prisma'
+import { TtlCache } from '../../utils/ttl-cache'
+
+// Thai administrative divisions rarely change, while `SELECT DISTINCT ON` over
+// 7.5k Thai UTF-8 strings incurs a ~200ms collation sort on every uncached hit.
+const ADDRESS_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+const ADDRESS_CACHE_MAX_ENTRIES = 2048
 
 export class AddressRepository {
-  constructor(private readonly prismaService: PrismaService) {}
+  private readonly cache: TtlCache<string[]>
+
+  constructor(
+    private readonly prismaService: PrismaService,
+    options?: { cacheTtlMs?: number; now?: () => number }
+  ) {
+    this.cache = new TtlCache<string[]>({
+      ttlMs: options?.cacheTtlMs ?? ADDRESS_CACHE_TTL_MS,
+      maxEntries: ADDRESS_CACHE_MAX_ENTRIES,
+      now: options?.now,
+    })
+  }
+
+  private async cachedQuery(cacheKey: string, query: () => Promise<string[]>) {
+    const cached = this.cache.get(cacheKey)
+    if (cached !== undefined) {
+      return ok(cached)
+    }
+
+    const result = await fromRepositoryPromise(query())
+    if (result.isErr()) {
+      return err(result.error)
+    }
+
+    this.cache.set(cacheKey, result.value)
+    return ok(result.value)
+  }
 
   async getProvinces() {
-    const provinces = await fromRepositoryPromise(
-      this.prismaService.address.findMany({
+    return this.cachedQuery('provinces', async () => {
+      const provinces = await this.prismaService.address.findMany({
         distinct: ['province'],
         select: { province: true },
         orderBy: { province: 'asc' },
       })
-    )
-
-    if (provinces.isErr()) {
-      return err(provinces.error)
-    }
-
-    return ok(provinces.value.map((province) => province.province))
+      return provinces.map((province) => province.province)
+    })
   }
 
   async getDistricts(filters?: { province?: string }) {
-    const districts = await fromRepositoryPromise(
-      this.prismaService.address.findMany({
+    const cacheKey = `districts:${filters?.province ?? ''}`
+    return this.cachedQuery(cacheKey, async () => {
+      const districts = await this.prismaService.address.findMany({
         where: {
           province: filters?.province && { equals: filters.province },
         },
@@ -34,18 +62,14 @@ export class AddressRepository {
         select: { district: true },
         orderBy: { district: 'asc' },
       })
-    )
-
-    if (districts.isErr()) {
-      return err(districts.error)
-    }
-
-    return ok(districts.value.map(({ district }) => district))
+      return districts.map(({ district }) => district)
+    })
   }
 
   async getSubDistricts(filters?: { province?: string; district?: string }) {
-    const subDistricts = await fromRepositoryPromise(
-      this.prismaService.address.findMany({
+    const cacheKey = `subDistricts:${filters?.province ?? ''}:${filters?.district ?? ''}`
+    return this.cachedQuery(cacheKey, async () => {
+      const subDistricts = await this.prismaService.address.findMany({
         where: {
           province: filters?.province && { equals: filters.province },
           district: filters?.district && { equals: filters.district },
@@ -54,18 +78,14 @@ export class AddressRepository {
         select: { subDistrict: true },
         orderBy: { subDistrict: 'asc' },
       })
-    )
-
-    if (subDistricts.isErr()) {
-      return err(subDistricts.error)
-    }
-
-    return ok(subDistricts.value.map(({ subDistrict }) => subDistrict))
+      return subDistricts.map(({ subDistrict }) => subDistrict)
+    })
   }
 
   async getPostalCodes(filters?: { province?: string; district?: string; subDistrict?: string }) {
-    const postalCodes = await fromRepositoryPromise(
-      this.prismaService.address.findMany({
+    const cacheKey = `postalCodes:${filters?.province ?? ''}:${filters?.district ?? ''}:${filters?.subDistrict ?? ''}`
+    return this.cachedQuery(cacheKey, async () => {
+      const postalCodes = await this.prismaService.address.findMany({
         where: {
           province: filters?.province && { equals: filters.province },
           district: filters?.district && { equals: filters.district },
@@ -75,13 +95,8 @@ export class AddressRepository {
         select: { postalCode: true },
         orderBy: { postalCode: 'asc' },
       })
-    )
-
-    if (postalCodes.isErr()) {
-      return err(postalCodes.error)
-    }
-
-    return ok(postalCodes.value.map(({ postalCode }) => postalCode))
+      return postalCodes.map(({ postalCode }) => postalCode)
+    })
   }
 }
 

@@ -13,16 +13,20 @@ BEGIN
         WHERE uft."userId" = _id
       ),
       other_user_following AS (
+        -- Pre-aggregate per user so the self-join back to UserFollowsTopic fans
+        -- out by distinct co-followers rather than (co-follower x shared topic).
         SELECT
-          uft1."userId" AS user_id
+          uft1."userId" AS user_id,
+          COUNT(*) AS shared_count
         FROM current_follows_topic AS uft0
         INNER JOIN "UserFollowsTopic" AS uft1 ON uft0.topic_id = uft1."topicId"
         WHERE uft1."userId" <> _id
+        GROUP BY uft1."userId"
       ),
       count_other_topics AS (
         SELECT
           uft."topicId" AS topic_id,
-          COUNT(*) AS count
+          SUM(ouf.shared_count) AS count
         FROM 
           other_user_following AS ouf
           INNER JOIN "UserFollowsTopic" AS uft ON ouf.user_id = uft."userId"

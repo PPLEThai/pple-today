@@ -15,39 +15,47 @@ WITH
     ),
     one_hop_follows AS (
         SELECT
-            uf1."followingId" AS user_id
+            uf1."followingId" AS user_id,
+            COUNT(*)::BIGINT AS weight
         FROM current_user_follows AS uf0
         INNER JOIN "UserFollowsUser" AS uf1 ON uf0."followingId" = uf1."followerId"
         WHERE uf1."followingId" <> uf0."followerId"
+        GROUP BY uf1."followingId"
     ),
     common_followed AS (
+        -- Pre-aggregate per user so the one-hop join below fans out by distinct
+        -- peers rather than (peer x shared followed account).
         SELECT
-            uf1."followerId" AS user_id
+            uf1."followerId" AS user_id,
+            COUNT(*)::BIGINT AS weight
         FROM current_user_follows AS uf0
         INNER JOIN "UserFollowsUser" AS uf1 ON uf0."followingId" = uf1."followingId"
         WHERE uf1."followerId" <> _id
+        GROUP BY uf1."followerId"
     ),
     common_followed_one_hop AS (
         SELECT
-            uf."followingId" AS user_id
+            uf."followingId" AS user_id,
+            SUM(cf.weight)::BIGINT AS weight
         FROM common_followed AS cf
         INNER JOIN "UserFollowsUser" AS uf ON cf."user_id" = uf."followerId"
         WHERE uf."followingId" <> _id
+        GROUP BY uf."followingId"
     ),
     candidate_user AS (
-        SELECT * FROM common_followed_one_hop 
-            UNION ALL 
-        SELECT * FROM one_hop_follows 
-            UNION ALL 
-        SELECT * FROM common_followed
+        SELECT user_id, weight FROM common_followed_one_hop
+            UNION ALL
+        SELECT user_id, weight FROM one_hop_follows
+            UNION ALL
+        SELECT user_id, weight FROM common_followed
     ),
-    count_candidate_user as (
-    	select
-    		cu.user_id,
-    		COUNT(*) as score
-    	from 
-    		candidate_user cu
-    	group by cu.user_id
+    count_candidate_user AS (
+        SELECT
+            cu.user_id,
+            SUM(cu.weight) AS score
+        FROM
+            candidate_user cu
+        GROUP BY cu.user_id
     ),
     filtered_candidate_user AS (
         SELECT 

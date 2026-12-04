@@ -166,6 +166,9 @@ model MiniAppRole {
   updatedAt DateTime @updatedAt
 
   @@id([role, miniAppId])
+  // The composite PK leads with `role`, so MiniApp -> MiniAppRole joins scan
+  // the table without an index on `miniAppId`.
+  @@index([miniAppId])
 }
 
 /// A second name in the Today Link (`donate` in miniapp.peoplesparty.or.th/donate).

@@ -25,12 +25,39 @@ import { FileServicePlugin } from '../../plugins/file'
 import { PrismaServicePlugin } from '../../plugins/prisma'
 import { FileServerService, FileServerServicePlugin } from '../files/services'
 
+const EXPIRED_FEED_ITEM_SCORE_PRUNE_INTERVAL_MS = 10 * 60 * 1000
+const EXPIRED_FEED_ITEM_SCORE_PRUNE_BATCH_SIZE = 5000
+
 export class FeedRepository {
+  private lastExpiredScorePruneAt = 0
+
   constructor(
     private readonly prismaService: PrismaService,
     private readonly fileService: FileService,
     private readonly fileServerService: FileServerService
   ) {}
+
+  /**
+   * Opportunistically deletes a bounded batch of expired FeedItemScore rows at
+   * most once per prune interval per pod so stale cache entries cannot grow
+   * unbounded. Best-effort: failures are swallowed and never break feed reads.
+   */
+  private maybePruneExpiredFeedItemScores(nowMs: number = Date.now()) {
+    if (nowMs - this.lastExpiredScorePruneAt < EXPIRED_FEED_ITEM_SCORE_PRUNE_INTERVAL_MS) {
+      return
+    }
+    this.lastExpiredScorePruneAt = nowMs
+
+    void this.prismaService.$executeRaw`
+        DELETE FROM "public"."FeedItemScore"
+        WHERE ctid IN (
+          SELECT ctid
+          FROM "public"."FeedItemScore"
+          WHERE "expiresAt" <= NOW() - INTERVAL '1 hour'
+          LIMIT ${EXPIRED_FEED_ITEM_SCORE_PRUNE_BATCH_SIZE}
+        )
+      `.catch(() => {})
+  }
 
   private constructResultWithMeta<T extends { id: string }>(
     data: T[],
@@ -249,8 +276,64 @@ export class FeedRepository {
     cursor?: string
     limit: number
   }) {
-    const rawFeedItems = await fromRepositoryPromise(
-      this.prismaService.feedItem.findMany({
+    const rawFeedItems = await fromRepositoryPromise(async () => {
+      // Resolve candidate feed item IDs from the small topic relation tables
+      // first so Postgres does not scan every FeedItem backwards when a topic
+      // has few or zero matching items.
+      const [topicHashTags, topicPolls] = await Promise.all([
+        this.prismaService.hashTagInTopic.findMany({
+          where: {
+            topicId,
+            hashTag: {
+              status: HashTagStatus.PUBLISHED,
+            },
+          },
+          select: {
+            hashTagId: true,
+          },
+        }),
+        this.prismaService.pollTopic.findMany({
+          where: {
+            topicId,
+            topic: {
+              status: TopicStatus.PUBLISHED,
+            },
+            poll: {
+              status: PollStatus.PUBLISHED,
+            },
+          },
+          select: {
+            pollId: true,
+          },
+        }),
+      ])
+
+      const topicPosts =
+        topicHashTags.length > 0
+          ? await this.prismaService.postHashTag.findMany({
+              where: {
+                hashTagId: {
+                  in: topicHashTags.map((item) => item.hashTagId),
+                },
+                post: {
+                  status: PostStatus.PUBLISHED,
+                },
+              },
+              select: {
+                postId: true,
+              },
+              distinct: ['postId'],
+            })
+          : []
+
+      const candidateIds = R.unique([
+        ...topicPosts.map((item) => item.postId),
+        ...topicPolls.map((item) => item.pollId),
+      ])
+
+      if (candidateIds.length === 0) return []
+
+      return await this.prismaService.feedItem.findMany({
         take: limit,
         skip: cursor ? 1 : 0,
         cursor: cursor
@@ -267,48 +350,19 @@ export class FeedRepository {
           },
         ],
         where: {
+          id: {
+            in: candidateIds,
+          },
           type: {
             not: FeedItemType.ANNOUNCEMENT,
           },
           publishedAt: {
             lte: new Date(),
           },
-          OR: [
-            {
-              post: {
-                hashTags: {
-                  some: {
-                    hashTag: {
-                      hashTagInTopics: {
-                        some: {
-                          topicId,
-                        },
-                      },
-                      status: HashTagStatus.PUBLISHED,
-                    },
-                  },
-                },
-                status: PostStatus.PUBLISHED,
-              },
-            },
-            {
-              poll: {
-                topics: {
-                  some: {
-                    topic: {
-                      id: topicId,
-                      status: TopicStatus.PUBLISHED,
-                    },
-                  },
-                },
-                status: PollStatus.PUBLISHED,
-              },
-            },
-          ],
         },
         include: this.constructFeedItemInclude(userId),
       })
-    )
+    })
 
     if (rawFeedItems.isErr()) return err(rawFeedItems.error)
 
@@ -513,9 +567,13 @@ export class FeedRepository {
           },
           { timeout: 30_000 }
         )
+
+        this.maybePruneExpiredFeedItemScores()
       }
 
-      const feedItemScore = await this.prismaService.feedItemScore.findMany({
+      // Fetch only the page's feedItemIds first so Prisma's lateral includes
+      // only run on `limit` rows rather than all scored candidates before LIMIT.
+      const feedItemScores = await this.prismaService.feedItemScore.findMany({
         where: {
           userId,
           expiresAt: { gt: new Date() },
@@ -533,9 +591,7 @@ export class FeedRepository {
           },
         },
         select: {
-          feedItem: {
-            include: this.constructFeedItemInclude(userId),
-          },
+          feedItemId: true,
         },
         orderBy: [
           {
@@ -560,10 +616,23 @@ export class FeedRepository {
           : undefined,
       })
 
-      return R.pipe(
-        feedItemScore,
-        R.map((item) => item.feedItem)
-      )
+      if (feedItemScores.length === 0) return []
+
+      const feedItemIds = feedItemScores.map((item) => item.feedItemId)
+      const hydratedFeedItems = await this.prismaService.feedItem.findMany({
+        where: {
+          id: {
+            in: feedItemIds,
+          },
+        },
+        include: this.constructFeedItemInclude(userId),
+      })
+
+      const feedItemById = new Map(hydratedFeedItems.map((item) => [item.id, item]))
+      return feedItemIds.flatMap((id) => {
+        const item = feedItemById.get(id)
+        return item ? [item] : []
+      })
     })
 
     if (rawFeedItems.isErr()) return err(rawFeedItems.error)
@@ -684,8 +753,87 @@ export class FeedRepository {
       limit: number
     }
   ) {
-    const rawFeedItems = await fromRepositoryPromise(
-      this.prismaService.feedItem.findMany({
+    const rawFeedItems = await fromRepositoryPromise(async () => {
+      // Both branches of the following feed require at least one followed topic.
+      // Resolve candidate feed item IDs from the small follow/topic tables first
+      // so Postgres does not scan every FeedItem backwards on empty matches.
+      const [followedTopics, followedUsers] = await Promise.all([
+        this.prismaService.userFollowsTopic.findMany({
+          where: { userId },
+          select: { topicId: true },
+        }),
+        this.prismaService.userFollowsUser.findMany({
+          where: { followerId: userId },
+          select: { followingId: true },
+        }),
+      ])
+
+      const followedTopicIds = followedTopics.map((item) => item.topicId)
+      if (followedTopicIds.length === 0) return []
+
+      const followedAuthorIds = followedUsers.map((item) => item.followingId)
+
+      const [topicHashTags, topicPolls] = await Promise.all([
+        followedAuthorIds.length > 0
+          ? this.prismaService.hashTagInTopic.findMany({
+              where: {
+                topicId: {
+                  in: followedTopicIds,
+                },
+              },
+              select: {
+                hashTagId: true,
+              },
+              distinct: ['hashTagId'],
+            })
+          : Promise.resolve([]),
+        this.prismaService.pollTopic.findMany({
+          where: {
+            topicId: {
+              in: followedTopicIds,
+            },
+            poll: {
+              status: PollStatus.PUBLISHED,
+            },
+          },
+          select: {
+            pollId: true,
+          },
+          distinct: ['pollId'],
+        }),
+      ])
+
+      const matchingPosts =
+        topicHashTags.length > 0
+          ? await this.prismaService.postHashTag.findMany({
+              where: {
+                hashTagId: {
+                  in: topicHashTags.map((item) => item.hashTagId),
+                },
+                post: {
+                  status: PostStatus.PUBLISHED,
+                  feedItem: {
+                    authorId: {
+                      in: followedAuthorIds,
+                    },
+                  },
+                },
+              },
+              select: {
+                postId: true,
+              },
+              distinct: ['postId'],
+            })
+          : []
+
+      const candidateIds = R.unique([
+        ...matchingPosts.map((item) => item.postId),
+        ...topicPolls.map((item) => item.pollId),
+      ])
+
+      if (candidateIds.length === 0) return []
+
+      return await this.prismaService.feedItem.findMany({
         take: limit,
         skip: cursor ? 1 : 0,
         cursor: cursor
@@ -703,59 +851,15 @@ export class FeedRepository {
         ],
         include: this.constructFeedItemInclude(userId),
         where: {
+          id: {
+            in: candidateIds,
+          },
           publishedAt: {
             lte: new Date(),
           },
-          OR: [
-            {
-              author: {
-                followers: {
-                  some: {
-                    followerId: userId,
-                  },
-                },
-              },
-              post: {
-                status: PostStatus.PUBLISHED,
-                hashTags: {
-                  some: {
-                    hashTag: {
-                      hashTagInTopics: {
-                        some: {
-                          topic: {
-                            followers: {
-                              some: {
-                                userId,
-                              },
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            {
-              poll: {
-                status: PollStatus.PUBLISHED,
-                topics: {
-                  some: {
-                    topic: {
-                      followers: {
-                        some: {
-                          userId,
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          ],
         },
       })
-    )
+    })
 
     if (rawFeedItems.isErr()) return err(rawFeedItems.error)
 
