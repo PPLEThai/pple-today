@@ -415,7 +415,14 @@ export class FacebookWebhookService {
     return ok()
   }
 
-  async validateWebhookSignature(signature: string, body: Buffer) {
+  async validateWebhookSignature(signature: string, body: Buffer | undefined) {
+    if (!body) {
+      return err({
+        code: InternalErrorCode.FACEBOOK_WEBHOOK_INVALID_SIGNATURE,
+        message: 'Missing raw body to verify the signature',
+      })
+    }
+
     if (!signature.startsWith('sha256=')) {
       return err({
         code: InternalErrorCode.FACEBOOK_WEBHOOK_INVALID_SIGNATURE,

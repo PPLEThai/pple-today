@@ -87,13 +87,18 @@ const makeApp = async () => {
   return { app: new Elysia().use(FacebookWebhookController), enqueue }
 }
 
-const post = (app: Elysia, payload: unknown, secret = APP_SECRET) => {
+const post = (
+  app: Elysia,
+  payload: unknown,
+  secret = APP_SECRET,
+  contentType = 'application/json'
+) => {
   const raw = JSON.stringify(payload)
   const signature = crypto.createHmac('sha256', secret).update(raw).digest('hex')
   return app.handle(
     new Request('http://localhost/webhook/', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${signature}` },
+      headers: { 'content-type': contentType, 'x-hub-signature-256': `sha256=${signature}` },
       body: raw,
     })
   )
@@ -152,6 +157,20 @@ describe('Facebook webhook', () => {
     const res = await post(app as any, { object: 'page', entry: 'nope' })
 
     expect(res.status).toBe(200)
+  })
+
+  test('accepts a JSON content type with a charset', async () => {
+    const { app, enqueue } = await makeApp()
+
+    const res = await post(
+      app as any,
+      { object: 'page', entry: [{ id: PAGE_ID, time: 1, changes: [statusAdd(`${PAGE_ID}_1`)] }] },
+      APP_SECRET,
+      'application/json; charset=utf-8'
+    )
+
+    expect(res.status).toBe(200)
+    expect(enqueue).toHaveBeenCalledTimes(1)
   })
 
   test('still rejects an invalid signature', async () => {
