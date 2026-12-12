@@ -1,5 +1,11 @@
 # @api/backoffice
 
+## 1.30.3
+
+### Patch Changes
+
+- [#605](https://github.com/PPLEThai/pple-today/pull/605) [`133e9c8`](https://github.com/PPLEThai/pple-today/commit/133e9c850e223e26409a45be8516fc8557265259) Thanks [@PanJ](https://github.com/PanJ)! - Answer 200 to every signed Facebook webhook delivery and skip unsupported feed changes one by one instead of rejecting the whole delivery with 501. Every supported change in a batched delivery is now handled, not only the first.
+
 ## 1.30.2
 
 ### Patch Changes

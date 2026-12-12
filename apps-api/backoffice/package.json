@@ -1,7 +1,7 @@
 {
   "name": "@api/backoffice",
   "type": "module",
-  "version": "1.30.2",
+  "version": "1.30.3",
   "description": "",
   "exports": {
     "./app": {
