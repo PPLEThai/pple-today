@@ -61,14 +61,13 @@ export const FacebookWebhookController = new Elysia({
         return mapErrorCodeToResponse(isValidSignature.error, status)
       }
 
+      // NOTE: Once the signature is valid, always answer 200. Meta retries any other status for
+      // ~36h and may disable the subscription, so unsupported changes are skipped, not rejected.
       if (!Check(HandleFacebookWebhookBody, body)) {
-        return mapErrorCodeToResponse(
-          {
-            code: InternalErrorCode.FACEBOOK_WEBHOOK_NOT_SUPPORTED,
-            message: 'Invalid webhook body',
-          },
-          status
-        )
+        facebookWebhookService.logUnsupportedDelivery(body)
+        return status(200, {
+          message: 'Webhook event received but not supported',
+        })
       }
 
       await facebookWebhookService.handleFacebookWebhook(body)
