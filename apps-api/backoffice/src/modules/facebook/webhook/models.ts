@@ -1,4 +1,3 @@
-import { WebhookFeedChanges } from '@pple-today/api-common/dtos'
 import { Static, t } from 'elysia'
 
 export const ValidateFacebookWebhookQuery = t.Object({
@@ -30,6 +29,8 @@ export const HandleFacebookWebhookHeaders = t.Object({
 })
 export type HandleFacebookWebhookHeaders = Static<typeof HandleFacebookWebhookHeaders>
 
+// NOTE: Only the envelope is validated here. Each change is validated on its own in the service,
+// so one unsupported change (comment, reaction, album, ...) never fails the whole delivery.
 export const HandleFacebookWebhookBody = t.Object({
   object: t.String({
     description: 'The object type being sent in the webhook',
@@ -42,11 +43,13 @@ export const HandleFacebookWebhookBody = t.Object({
       time: t.Number({
         description: 'The time the change occurred in seconds since epoch',
       }),
-      changes: t.Array(
-        t.Object({
-          field: t.Literal('feed'),
-          value: WebhookFeedChanges,
-        })
+      changes: t.Optional(
+        t.Array(
+          t.Object({
+            field: t.String({ description: 'The subscribed field that changed, e.g. "feed"' }),
+            value: t.Unknown({ description: 'The change payload, validated per field' }),
+          })
+        )
       ),
     })
   ),

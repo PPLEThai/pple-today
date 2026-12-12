@@ -49,14 +49,12 @@ let app = new Elysia()
         ignore: (ctx) => {
           const path = getLogContextPath(ctx)
 
-          if (ctx.isError) {
-            // NOTE: Ignore errors from Facebook webhook when the status code is 501
-            const isFacebookNotSupportedError = 'code' in ctx.error && ctx.error.code === 501
-            return path.startsWith('/facebook/webhook') && isFacebookNotSupportedError
-          }
+          if (ctx.isError) return false
           if (!ctx.isError && 'response' in ctx.error) return true
 
           return (
+            // NOTE: Meta sends tens of millions of webhook deliveries a month; only log failures.
+            path.startsWith('/facebook/webhook') ||
             path.startsWith('/health') ||
             path.startsWith('/swagger') ||
             path.startsWith('/versions')

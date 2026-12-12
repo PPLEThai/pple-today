@@ -10,6 +10,7 @@ import { ElysiaLoggerInstance } from '@pple-today/api-common/plugins'
 import { err, getFileName } from '@pple-today/api-common/utils'
 import { mapRepositoryError } from '@pple-today/api-common/utils'
 import { PostAttachmentType } from '@pple-today/database/prisma'
+import { Check } from '@sinclair/typebox/value'
 import dayjs from 'dayjs'
 import Elysia from 'elysia'
 import { ok } from 'neverthrow'
@@ -414,7 +415,14 @@ export class FacebookWebhookService {
     return ok()
   }
 
-  async validateWebhookSignature(signature: string, body: Buffer) {
+  async validateWebhookSignature(signature: string, body: Buffer | undefined) {
+    if (!body) {
+      return err({
+        code: InternalErrorCode.FACEBOOK_WEBHOOK_INVALID_SIGNATURE,
+        message: 'Missing raw body to verify the signature',
+      })
+    }
+
     if (!signature.startsWith('sha256=')) {
       return err({
         code: InternalErrorCode.FACEBOOK_WEBHOOK_INVALID_SIGNATURE,
@@ -450,19 +458,63 @@ export class FacebookWebhookService {
     return ok(challenge)
   }
 
+  // NOTE: Remembers which unsupported change shapes were already logged, so each one is logged
+  // once per process instead of on every delivery.
+  private loggedUnsupportedChanges = new Set<string>()
+
+  private logUnsupportedChange(pageId: string, field: string, value: unknown) {
+    const item = (value as { item?: unknown } | null)?.item
+    const verb = (value as { verb?: unknown } | null)?.verb
+    const key = `${field}:${String(item)}:${String(verb)}`
+
+    if (this.loggedUnsupportedChanges.has(key)) return
+    this.loggedUnsupportedChanges.add(key)
+
+    this.loggerService.info({
+      message: `Skipping unsupported Facebook webhook change ${key}`,
+      context: { pageId, field, item, verb, sample: value },
+    })
+  }
+
+  logUnsupportedDelivery(body: unknown) {
+    const key = 'delivery'
+    if (this.loggedUnsupportedChanges.has(key)) return
+    this.loggedUnsupportedChanges.add(key)
+
+    this.loggerService.warn({
+      message: 'Skipping Facebook webhook delivery with an unexpected envelope',
+      context: { sample: { ...(body as object), rawBody: undefined } },
+    })
+  }
+
+  private async handleFeedChange(value: WebhookFeedChanges) {
+    switch (value.item) {
+      case WebhookFeedType.STATUS:
+        return await this.handleFeedStatusChange(value)
+      // case WebhookFeedType.VIDEO:
+      //   return await this.handleFeedVideoChange(value)
+      case WebhookFeedType.PHOTO:
+        return await this.handleFeedPhotoChange(value)
+    }
+
+    return ok()
+  }
+
   async handleFacebookWebhook(body: HandleFacebookWebhookBody) {
     for (const entry of body.entry) {
-      for (const change of entry.changes) {
-        switch (change.value.item) {
-          case WebhookFeedType.STATUS: {
-            return await this.handleFeedStatusChange(change.value)
-          }
-          // case WebhookFeedType.VIDEO: {
-          //   return await this.handleFeedVideoChange(change.value)
-          // }
-          case WebhookFeedType.PHOTO: {
-            return await this.handleFeedPhotoChange(change.value)
-          }
+      for (const change of entry.changes ?? []) {
+        if (change.field !== 'feed' || !Check(WebhookFeedChanges, change.value)) {
+          this.logUnsupportedChange(entry.id, change.field, change.value)
+          continue
+        }
+
+        const result = await this.handleFeedChange(change.value)
+        if (result.isErr()) {
+          this.loggerService.warn({
+            message: 'Failed to handle Facebook webhook change',
+            context: { pageId: entry.id, item: change.value.item, verb: change.value.verb },
+            error: result.error,
+          })
         }
       }
     }
