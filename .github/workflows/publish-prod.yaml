@@ -15,6 +15,10 @@ on:
         type: boolean
         description: 'Deploy Ballot Crypto Service'
         default: false
+      migrate-database:
+        type: boolean
+        description: 'Migrate the database only (always runs with Deploy API)'
+        default: false
       android:
         type: boolean
         description: 'Build Android app'
@@ -89,12 +93,131 @@ jobs:
           echo "packages=$PACKAGES" >> $GITHUB_OUTPUT
           echo "packages=$PACKAGES"
 
+  # `prisma migrate deploy` against production, as a one-shot GKE Job (today-v2-migrate,
+  # see anakotmai/gitops dist/default/today-v2/migrate) so the database URL never leaves
+  # the cluster. It runs before the images are published and the gitops bump, so the
+  # schema is in place before the API that needs it, and a failed migration stops the release.
+  migrate-database:
+    name: Migrate Production Database
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') && (inputs.api == true || inputs.migrate-database == true)
+    environment: production
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation (provider github/pple-today)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Log in to Google Artifact Registry
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ secrets.GAR_REGISTRY }}
+          username: ${{ secrets.GAR_USERNAME }}
+          password: ${{ secrets.GAR_SERVICE_ACCOUNT }}
+
+      - name: Build and push migration image
+        uses: docker/build-push-action@v2
+        with:
+          context: .
+          file: packages/database/Dockerfile
+          platforms: linux/amd64
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: ${{ secrets.GAR_REGISTRY }}/${{ secrets.GAR_REGISTRY_PREFIX }}/pple-migrate:production-${{ github.sha }}
+
+      # today-v2-github-release may only create/watch Jobs and read pod logs in `default`.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1021500446386/locations/global/workloadIdentityPools/github/providers/pple-today
+          service_account: today-v2-github-release@pple-infra.iam.gserviceaccount.com
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: gke-cluster
+          location: asia-southeast1
+          project_id: pple-infra
+
+      - name: Run today-v2-migrate Job
+        env:
+          IMAGE: ${{ secrets.GAR_REGISTRY }}/${{ secrets.GAR_REGISTRY_PREFIX }}/pple-migrate:production-${{ github.sha }}
+          JOB_NAME: today-v2-migrate-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          cat <<EOF | kubectl apply -n default -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: ${JOB_NAME}
+            labels:
+              app: today-v2-migrate
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 600
+            ttlSecondsAfterFinished: 86400
+            template:
+              metadata:
+                labels:
+                  app: today-v2-migrate
+              spec:
+                serviceAccountName: today-v2-migrate
+                restartPolicy: Never
+                volumes:
+                  - name: app-config-volume
+                    csi:
+                      driver: secrets-store-gke.csi.k8s.io
+                      readOnly: true
+                      volumeAttributes:
+                        secretProviderClass: today-v2-migrate-secret-provider
+                containers:
+                  - name: migrate
+                    image: ${IMAGE}
+                    resources:
+                      requests:
+                        cpu: 100m
+                        memory: 256Mi
+                      limits:
+                        memory: 512Mi
+                    volumeMounts:
+                      - name: app-config-volume
+                        mountPath: /app/packages/database/.env
+                        subPath: .env
+                        readOnly: true
+          EOF
+
+          STATUS=1
+          DEADLINE=$(( $(date +%s) + 660 ))
+          while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+            COMPLETE=$(kubectl get -n default "job/${JOB_NAME}" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}')
+            FAILED=$(kubectl get -n default "job/${JOB_NAME}" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}')
+            if [ "$COMPLETE" = "True" ]; then STATUS=0; break; fi
+            if [ "$FAILED" = "True" ]; then break; fi
+            sleep 5
+          done
+          echo "=== Migration Job logs ==="
+          kubectl logs -n default "job/${JOB_NAME}" --all-containers=true || true
+          if [ "$STATUS" -ne 0 ]; then
+            kubectl describe -n default "job/${JOB_NAME}" || true
+            echo "::error::today-v2-migrate Job ${JOB_NAME} did not complete; nothing was published."
+            exit 1
+          fi
+
   publish-docker-prod:
     name: Publish Production Images
     runs-on: ubuntu-latest
-    needs: get-affected-apps
+    # Waits for migrate-database; runs when it succeeded or was skipped (no API deploy).
+    needs: [get-affected-apps, migrate-database]
     environment: production
-    if: ${{ needs.get-affected-apps.outputs.packages != '[]' }}
+    if: ${{ !cancelled() && needs.get-affected-apps.result == 'success' && needs.get-affected-apps.outputs.packages != '[]' && needs.migrate-database.result != 'failure' }}
     strategy:
       matrix:
         packages: ${{ fromJson(needs.get-affected-apps.outputs.packages) }}

@@ -201,7 +201,7 @@ bun run --filter=@pple-today/database migrate   # apply all pending migrations
 bun run --filter=@pple-today/database codegen   # generate the Prisma client
 ```
 
-`migrate` (`prisma migrate dev`) and `reset` (`prisma migrate reset`) are for your local database only. Never point them at staging or production: `migrate dev` creates a temporary shadow database, which the production role is not allowed to do, and both can drop data. Deployed databases are migrated by CI with `prisma migrate deploy` (`.github/workflows/migrate-database.yaml`).
+`migrate` (`prisma migrate dev`) and `reset` (`prisma migrate reset`) are for your local database only. Never point them at staging or production: `migrate dev` creates a temporary shadow database, which the production role is not allowed to do, and both can drop data. Production is migrated only by `publish-prod.yaml`: whenever it deploys the API (or with `migrate-database` alone) it runs `prisma migrate deploy` as a one-shot GKE Job (`packages/database/Dockerfile`) before publishing the images, and a failed migration stops the release. Don't run Prisma against production from your machine.
 
 To seed the database with development data:
 
