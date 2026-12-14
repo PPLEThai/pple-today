@@ -184,7 +184,11 @@ cp apps-client/backoffice/.env.example apps-client/backoffice/.env
 cp apps-client/mobile/.env.template apps-client/mobile/.env
 ```
 
-At minimum, set the `DATABASE_URL` in `apps-api/backoffice/.env`:
+At minimum, set the `DATABASE_URL` in `apps-api/backoffice/.env`, and the same local URL in `packages/database/.env` (the Prisma CLI reads that file):
+
+```bash
+cp packages/database/.env.example packages/database/.env
+```
 
 ```env
 DATABASE_URL=postgresql://pple:pple@localhost:9000/pple?schema=public
@@ -196,6 +200,8 @@ DATABASE_URL=postgresql://pple:pple@localhost:9000/pple?schema=public
 bun run --filter=@pple-today/database migrate   # apply all pending migrations
 bun run --filter=@pple-today/database codegen   # generate the Prisma client
 ```
+
+`migrate` (`prisma migrate dev`) and `reset` (`prisma migrate reset`) are for your local database only. Never point them at staging or production: `migrate dev` creates a temporary shadow database, which the production role is not allowed to do, and both can drop data. Deployed databases are migrated by CI with `prisma migrate deploy` (`.github/workflows/migrate-database.yaml`).
 
 To seed the database with development data:
 
