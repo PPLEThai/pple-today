@@ -1,5 +1,11 @@
 # @pple-today/database
 
+## 1.14.2
+
+### Patch Changes
+
+- [#608](https://github.com/PPLEThai/pple-today/pull/608) [`81b45c6`](https://github.com/PPLEThai/pple-today/commit/81b45c66abf21eddb8fdb5c5b386bceba2dfa5ac) Thanks [@PanJ](https://github.com/PanJ)! - Add the migration image (`packages/database/Dockerfile`) that `publish-prod.yaml` runs as a GKE Job to `prisma migrate deploy` production before publishing the API.
+
 ## 1.14.1
 
 ### Patch Changes
