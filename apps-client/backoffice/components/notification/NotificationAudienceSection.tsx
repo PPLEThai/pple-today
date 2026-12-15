@@ -37,7 +37,11 @@ const AUDIENCE_OPTIONS: { value: AudienceMode; label: string; description: strin
     label: 'รายชื่อเบอร์โทร',
     description: 'วางรายการเบอร์โทร บรรทัดละ 1 เบอร์',
   },
-  { value: 'ROLE', label: 'ตามบทบาท', description: 'ผู้ที่มีบทบาทใดบทบาทหนึ่งที่เลือก' },
+  {
+    value: 'ROLE',
+    label: 'ตามบทบาท',
+    description: 'ผู้ที่มีบทบาทใน AD ใดบทบาทหนึ่งที่เลือก',
+  },
   {
     value: 'ADDRESS',
     label: 'ตามพื้นที่',
@@ -59,11 +63,7 @@ export const NotificationAudienceSection = () => {
   const countMutation = reactQueryClient.useMutation('post', '/admin/notifications/audience-count')
 
   const roleOptions = useMemo(
-    () =>
-      (rolesQuery.data ?? []).map((r) => ({
-        value: r.role,
-        label: `${r.role} (${r.userCount.toLocaleString()})`,
-      })),
+    () => (rolesQuery.data ?? []).map((r) => ({ value: r.value, label: r.label })),
     [rolesQuery.data]
   )
   const provinceOptions = useMemo(
@@ -203,11 +203,19 @@ export const NotificationAudienceSection = () => {
                   options={roleOptions}
                   defaultValue={field.value}
                   onValueChange={field.onChange}
-                  placeholder={rolesQuery.isLoading ? 'กำลังโหลด…' : 'เลือกบทบาท'}
+                  placeholder={
+                    rolesQuery.isLoading
+                      ? 'กำลังโหลด…'
+                      : rolesQuery.isError
+                        ? 'โหลดบทบาทไม่สำเร็จ'
+                        : 'เลือกบทบาท'
+                  }
                   maxCount={5}
                 />
               </FormControl>
-              <FormDescription>ตัวเลขในวงเล็บคือจำนวนผู้ใช้ที่มีบทบาทนั้น</FormDescription>
+              <FormDescription>
+                บทบาทจากระบบ AD ของ PPLE ID ส่งถึงผู้ที่ได้รับอนุมัติบทบาทนั้นและมีบัญชี PPLE Today
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

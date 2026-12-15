@@ -350,6 +350,25 @@ describe('NotificationRepository.sendNotificationToUser', () => {
     expect(prismaService.notification.create.mock.calls[0][0].data.miniAppId).toBe(BOUND_APP.id)
   })
 
+  test('an AD role audience stores the roles and picks accounts by the holders’ numbers', async () => {
+    const { prismaService, repository } = createRepository([recipient])
+
+    await repository.sendNotificationToUser(
+      {
+        type: 'AD_ROLE',
+        details: { roles: ['pple-ad:hq'], phoneNumbers: ['+66812345678', '+66899999999'] },
+      },
+      CONTENT
+    )
+
+    const [findArgs] = prismaService.user.findMany.mock.calls[0] as [{ where: unknown }]
+    expect(findArgs.where).toEqual({ phoneNumber: { in: ['+66812345678', '+66899999999'] } })
+    const { data } = prismaService.notification.create.mock.calls[0][0]
+    expect(data.roles).toEqual(['pple-ad:hq'])
+    // A holder's number is not an audience entry: nothing is kept for a later sign-up.
+    expect(data.phoneNumbers).toBeUndefined()
+  })
+
   test('texts an account named by sub when it has no push token, and never a sub that matches nobody', async () => {
     const noToken = {
       id: 'no-token-sub',

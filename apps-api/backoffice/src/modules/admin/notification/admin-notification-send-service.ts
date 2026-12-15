@@ -13,6 +13,7 @@ import type {
   AdminListSentNotificationsResponse,
   AdminNotificationAudience,
   AdminNotificationLink,
+  AdminNotificationRolesResponse,
   AdminSendNotificationBody,
   AdminSendTestNotificationBody,
   AdminSendTestNotificationResponse,
@@ -26,11 +27,12 @@ import type {
   SentNotificationViewer,
 } from './sent-repository'
 
+import type { SsoAdDirectory } from '../../../utils/sso-ad-directory'
 import { deriveInteractionState } from '../../notification/interaction'
 import { isStoredInteraction } from '../../notification/interaction-read'
 import { prepareInteractionSend } from '../../notification/interaction-send'
 import type { CreateNewExternalNotificationBody } from '../../notification/models'
-import type { NotificationRepository } from '../../notification/repository'
+import type { NotificationAudience, NotificationRepository } from '../../notification/repository'
 import { resolveAppLinkPath } from '../../notification/resolve-app-link-path'
 
 /**
@@ -206,7 +208,6 @@ export class AdminNotificationSendService {
     private readonly sentRepository: Pick<
       AdminSentNotificationRepository,
       | 'findMiniAppSlug'
-      | 'listRoles'
       | 'publishImage'
       | 'countRecipients'
       | 'listSent'
@@ -217,6 +218,10 @@ export class AdminNotificationSendService {
     private readonly notificationRepository: Pick<
       NotificationRepository,
       'sendNotificationToUser' | 'countAudience'
+    >,
+    private readonly ssoAdDirectory: Pick<
+      SsoAdDirectory,
+      'listRoleOptions' | 'resolveRoleHolderPhoneNumbers'
     >,
     private readonly options: {
       /** Public origin of the mini-app redirect host (`MINIAPP_REDIRECT_ORIGIN`). */
@@ -333,8 +338,27 @@ export class AdminNotificationSendService {
     })
   }
 
+  /**
+   * The portal audience as the pipeline takes it. A role audience names AD
+   * roles, which PPLE Today does not store, so their holders are looked up in
+   * SSO here, at send time.
+   */
+  private async resolveAudience(audience: AdminNotificationAudience) {
+    const validated = toPipelineAudience(audience)
+    if (validated.isErr()) return err(validated.error)
+    if (validated.value.type !== 'ROLE') return ok<NotificationAudience>(validated.value)
+
+    const roles = validated.value.details
+    const phoneNumbers = await this.ssoAdDirectory.resolveRoleHolderPhoneNumbers(roles)
+    if (phoneNumbers.isErr()) return err(phoneNumbers.error)
+    return ok<NotificationAudience>({
+      type: 'AD_ROLE',
+      details: { roles, phoneNumbers: phoneNumbers.value },
+    })
+  }
+
   async send(body: AdminSendNotificationBody, admin: { userId: string }) {
-    const audience = toPipelineAudience(body.audience)
+    const audience = await this.resolveAudience(body.audience)
     if (audience.isErr()) return err(audience.error)
 
     if (body.smsFallbackText !== undefined && audience.value.type !== 'PHONE_NUMBER') {
@@ -420,10 +444,11 @@ export class AdminNotificationSendService {
       }
       pipelineAudience = { type: 'PHONE_NUMBER' as const, details: valid }
     } else {
-      const resolved = toPipelineAudience(audience)
-      if (resolved.isErr()) {
+      if (toPipelineAudience(audience).isErr()) {
         return ok({ userCount: 0, pushReachableCount: 0, invalidPhoneNumbers })
       }
+      const resolved = await this.resolveAudience(audience)
+      if (resolved.isErr()) return err(resolved.error)
       pipelineAudience = resolved.value
     }
 
@@ -436,10 +461,11 @@ export class AdminNotificationSendService {
     } satisfies AdminCountNotificationAudienceResponse)
   }
 
+  /** The AD roles a role send can name, labelled as AD labels them. */
   async listRoles() {
-    const roles = await this.sentRepository.listRoles()
-    if (roles.isErr()) return mapRepositoryError(roles.error)
-    return ok(roles.value)
+    const roles = await this.ssoAdDirectory.listRoleOptions()
+    if (roles.isErr()) return err(roles.error)
+    return ok(roles.value satisfies AdminNotificationRolesResponse)
   }
 
   async listSent(query: { page?: number; limit?: number }, admin: { userId: string }) {

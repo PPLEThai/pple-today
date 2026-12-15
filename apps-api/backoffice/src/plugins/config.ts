@@ -105,7 +105,7 @@ export const envSchema = t.Object({
   SSO_INTERNAL_TOKEN: t.Optional(
     t.String({
       description:
-        'Internal bearer token used to call the SSO internal APIs (e.g. AD role options)',
+        'Internal bearer token used to call the SSO internal APIs: AD role options, and the AD role holders a ROLE notification from the admin portal is sent to (`OIDC_URL`/api/internal/recipients)',
     })
   ),
 

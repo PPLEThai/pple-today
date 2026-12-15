@@ -1,7 +1,6 @@
 import { InternalErrorCode } from '@pple-today/api-common/dtos'
 import { mapRepositoryError } from '@pple-today/api-common/utils'
-import { Check } from '@sinclair/typebox/value'
-import Elysia, { t } from 'elysia'
+import Elysia from 'elysia'
 import { err, ok } from 'neverthrow'
 
 import {
@@ -15,28 +14,22 @@ import {
 import { isOrderEditable, isPlatformManaged } from './policy'
 import { AdminMiniAppRepository, AdminMiniAppRepositoryPlugin } from './repository'
 
-import { AD_ROLE_PREFIX, MAIN_AD_ROLE_LABELS } from '../../../constants/roles'
 import { ConfigServicePlugin } from '../../../plugins/config'
 import { MiniAppListCache, MiniAppListCachePlugin } from '../../../plugins/mini-app-cache'
+import { SsoAdDirectoryPlugin } from '../../../plugins/sso-ad-directory'
+import type { SsoAdDirectory } from '../../../utils/sso-ad-directory'
 import { toMiniAppDto } from '../../mini-app/dto'
 import { linkNameTakenError } from '../../mini-app/link-name'
 import { ZitadelService, ZitadelServicePlugin } from '../zitadel/services'
-
-/** Shape of the AD role options API response (labels/values without prefix). */
-const RawRoleOptions = t.Object({
-  ok: t.Boolean(),
-  data: t.Array(t.Object({ label: t.String(), value: t.String() })),
-})
 
 export class AdminMiniAppService {
   constructor(
     private readonly adminMiniAppRepository: AdminMiniAppRepository,
     private readonly miniAppListCache: MiniAppListCache,
     private readonly zitadelService: ZitadelService,
+    private readonly ssoAdDirectory: Pick<SsoAdDirectory, 'listRoleOptions'>,
     private readonly serviceConfig: {
       defaultMiniAppClientId?: string
-      adRoleOptionsUrl?: string
-      adRoleOptionsToken?: string
     } = {}
   ) {}
 
@@ -217,33 +210,9 @@ export class AdminMiniAppService {
   }
 
   async getRoleOptions() {
-    const mainRoleOptions = Object.entries(MAIN_AD_ROLE_LABELS).map(([value, label]) => ({
-      label,
-      value: `${AD_ROLE_PREFIX}${value}`,
-    }))
-
-    if (!this.serviceConfig.adRoleOptionsUrl || !this.serviceConfig.adRoleOptionsToken) {
-      return ok(mainRoleOptions satisfies GetRoleOptionsResponse)
-    }
-
-    const response = await fetch(this.serviceConfig.adRoleOptionsUrl, {
-      headers: { Authorization: `Bearer ${this.serviceConfig.adRoleOptionsToken}` },
-    })
-    const body = await response.json().catch(() => null)
-
-    if (!response.ok || !Check(RawRoleOptions, body)) {
-      return err({
-        code: InternalErrorCode.INTERNAL_SERVER_ERROR,
-        message: 'An error occurred while fetching the AD role options',
-      })
-    }
-
-    const extraRoleOptions = body.data.map((option) => ({
-      label: option.label,
-      value: `${AD_ROLE_PREFIX}${option.value}`,
-    }))
-
-    return ok([...mainRoleOptions, ...extraRoleOptions] satisfies GetRoleOptionsResponse)
+    const result = await this.ssoAdDirectory.listRoleOptions()
+    if (result.isErr()) return err(result.error)
+    return ok(result.value satisfies GetRoleOptionsResponse)
   }
 }
 
@@ -254,17 +223,23 @@ export const AdminMiniAppServicePlugin = new Elysia({
     AdminMiniAppRepositoryPlugin,
     MiniAppListCachePlugin,
     ZitadelServicePlugin,
+    SsoAdDirectoryPlugin,
     ConfigServicePlugin,
   ])
-  .decorate(({ adminMiniAppRepository, miniAppListCache, zitadelService, configService }) => ({
-    adminMiniAppService: new AdminMiniAppService(
+  .decorate(
+    ({
       adminMiniAppRepository,
       miniAppListCache,
       zitadelService,
-      {
-        defaultMiniAppClientId: configService.get('DEFAULT_MINI_APP_CLIENT_ID'),
-        adRoleOptionsUrl: configService.get('AD_ROLE_OPTIONS_URL'),
-        adRoleOptionsToken: configService.get('SSO_INTERNAL_TOKEN'),
-      }
-    ),
-  }))
+      ssoAdDirectory,
+      configService,
+    }) => ({
+      adminMiniAppService: new AdminMiniAppService(
+        adminMiniAppRepository,
+        miniAppListCache,
+        zitadelService,
+        ssoAdDirectory,
+        { defaultMiniAppClientId: configService.get('DEFAULT_MINI_APP_CLIENT_ID') }
+      ),
+    })
+  )

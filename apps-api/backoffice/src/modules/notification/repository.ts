@@ -54,10 +54,26 @@ export interface ResolvedUserAudience {
   details: string[]
 }
 
-/** Every audience the send path understands — public ones plus the internal one. */
+/**
+ * Internal: the holders of AD roles, already looked up in PPLE SSO. PPLE Today
+ * does not store AD roles (`UserRole` mirrors the Zitadel token instead), so
+ * the caller resolves them to the holders' phone numbers. The roles are stored
+ * on the notification as its audience; the numbers pick the accounts.
+ */
+export interface ResolvedAdRoleAudience {
+  type: 'AD_ROLE'
+  details: {
+    roles: string[]
+    /** E.164, as `User.phoneNumber` stores them. */
+    phoneNumbers: string[]
+  }
+}
+
+/** Every audience the send path understands — public ones plus the internal ones. */
 export type NotificationAudience =
   | CreateNewExternalNotificationBody['audience']
   | ResolvedUserAudience
+  | ResolvedAdRoleAudience
 
 import type { CloudMessagingService } from '../../plugins/cloud-messaging'
 import type { SmsService } from '../../plugins/sms'
@@ -187,6 +203,8 @@ export class NotificationRepository {
             in: audience.details,
           },
         }
+      case 'AD_ROLE':
+        return { phoneNumber: { in: audience.details.phoneNumbers } }
       case 'ADDRESS':
         return {
           OR: [
@@ -650,7 +668,12 @@ export class NotificationRepository {
             isBroadcast: audience.type === 'BROADCAST' ? true : false,
             districts: audience.type === 'ADDRESS' ? audience.details.districts : undefined,
             provinces: audience.type === 'ADDRESS' ? audience.details.provinces : undefined,
-            roles: audience.type === 'ROLE' ? audience.details : undefined,
+            roles:
+              audience.type === 'ROLE'
+                ? audience.details
+                : audience.type === 'AD_ROLE'
+                  ? audience.details.roles
+                  : undefined,
             phoneNumbers:
               audience.type === 'PHONE_NUMBER'
                 ? {

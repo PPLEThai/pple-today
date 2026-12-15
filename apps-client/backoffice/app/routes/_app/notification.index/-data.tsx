@@ -5,7 +5,11 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { DtMovement } from 'components/datatable/DtMovement'
-import { formatAudience, InteractionStateBadge } from 'components/notification/NotificationDisplay'
+import {
+  formatAudience,
+  InteractionStateBadge,
+  useRoleLabel,
+} from 'components/notification/NotificationDisplay'
 import { TableCopyId } from 'components/TableCopyId'
 import { formatDisplayDateTime } from 'utils/date'
 
@@ -24,6 +28,7 @@ export const Data = () => {
     { query: { limit: queryLimit, page: queryPage } },
     { placeholderData: keepPreviousData }
   )
+  const roleLabel = useRoleLabel()
 
   const columns = useMemo(
     () => [
@@ -52,7 +57,9 @@ export const Data = () => {
       }),
       columnHelper.accessor('audience', {
         header: 'ผู้รับ',
-        cell: (info) => <span className="line-clamp-2">{formatAudience(info.getValue())}</span>,
+        cell: (info) => (
+          <span className="line-clamp-2">{formatAudience(info.getValue(), roleLabel)}</span>
+        ),
         size: 220,
       }),
       columnHelper.accessor('recipientCount', {
@@ -86,7 +93,7 @@ export const Data = () => {
         size: 140,
       }),
     ],
-    []
+    [roleLabel]
   )
 
   return (

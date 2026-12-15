@@ -105,7 +105,10 @@ export const AdminNotificationAudience = t.Union([
       type: t.Literal('ROLE'),
       roles: t.Array(t.String(), { minItems: 1 }),
     },
-    { description: 'Accounts holding any of these roles.' }
+    {
+      description:
+        'Accounts whose phone number belongs to an approved PPLE SSO AD person holding any of these `pple-ad:` roles (from `GET /admin/notifications/roles`).',
+    }
   ),
   t.Object(
     {
@@ -231,8 +234,9 @@ export type AdminCountNotificationAudienceResponse = Static<
   typeof AdminCountNotificationAudienceResponse
 >
 
+/** The AD roles from PPLE SSO: `pple-ad:`-prefixed values with AD's Thai labels. */
 export const AdminNotificationRolesResponse = t.Array(
-  t.Object({ role: t.String(), userCount: t.Integer() })
+  t.Object({ value: t.String(), label: t.String() })
 )
 export type AdminNotificationRolesResponse = Static<typeof AdminNotificationRolesResponse>
 
