@@ -34,7 +34,6 @@ import { PrismaServicePlugin } from '../../plugins/prisma'
  */
 const FACEBOOK_REQUIRED_PAGE_PERMISSIONS = [
   'pages_read_engagement',
-  'pages_read_user_content',
   'pages_manage_metadata',
 ] as const
 
