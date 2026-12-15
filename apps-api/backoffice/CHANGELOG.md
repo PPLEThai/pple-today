@@ -1,5 +1,11 @@
 # @api/backoffice
 
+## 1.31.0
+
+### Minor Changes
+
+- [#615](https://github.com/PPLEThai/pple-today/pull/615) [`9f09f99`](https://github.com/PPLEThai/pple-today/commit/9f09f99b7b3d4ec9a630815406e4a3f4ecad23ea) Thanks [@PanJ](https://github.com/PanJ)! - Admin notifications now target roles from PPLE SSO's AD module instead of the Zitadel roles mirrored in `UserRole`. `GET /admin/notifications/roles` lists the AD main and extra roles with their Thai labels (shared with the mini-app role picker), and a ROLE send or audience count looks up the approved holders through SSO `/api/internal/recipients` and reaches their PPLE Today accounts by phone number. The portal shows role labels in the picker and in sent-notification history. Adds the `ผู้ช่วย ส.ส.` (`mp_assistant`) main-role label.
+
 ## 1.30.4
 
 ### Patch Changes
