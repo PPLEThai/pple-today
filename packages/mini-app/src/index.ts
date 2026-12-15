@@ -64,6 +64,7 @@ const KYC_RESULT_PARAM = 'kyc'
 
 const BASE_SCOPE = 'openid profile phone'
 const KYC_SCOPE = 'pple:kyc'
+const EMAIL_LOGIN_SCOPE = 'pple:email_login'
 
 export type PPLEMiniAppConfig = {
   oauthUrl: string
@@ -77,6 +78,17 @@ export type PPLEMiniAppConfig = {
    * sign-in again.
    */
   kycOnSignIn?: boolean
+  /**
+   * Let people without a Thai mobile number sign in to PPLE ID by email: a
+   * six-digit code sent to their email, plus a Thai ID card check before the
+   * account is created (adds the `pple:email_login` scope). Without it, PPLE ID
+   * offers phone sign-in only and refuses an email-only session. Only the
+   * browser sign-in redirect is affected: PPLE Today signs people in by phone.
+   * On PPLE Platform, set it from the app's Email Login switch, which a
+   * Platform Admin turns on; the platform refuses email-only people for apps
+   * without it.
+   */
+  emailLogin?: boolean
 }
 
 export class PPLEMiniApp {
@@ -310,7 +322,13 @@ export class PPLEMiniApp {
       client_id: this.config.oauthClientId,
       redirect_uri: this.config.oauthRedirectUri,
       response_type: 'code',
-      scope: config.kycOnSignIn ? `${BASE_SCOPE} ${KYC_SCOPE}` : BASE_SCOPE,
+      scope: [
+        BASE_SCOPE,
+        config.kycOnSignIn ? KYC_SCOPE : null,
+        config.emailLogin ? EMAIL_LOGIN_SCOPE : null,
+      ]
+        .filter(Boolean)
+        .join(' '),
       userStore: new WebStorageStateStore({
         store: isMiniApp ? window.sessionStorage : window.localStorage,
       }),

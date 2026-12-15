@@ -192,3 +192,19 @@ new PPLEMiniApp({ ...config, kycOnSignIn: true })
 This adds the `pple:kyc` scope, so PPLE ID runs KYC after login and before sending the
 user back. It only applies to the browser sign-in redirect, and only to users who are
 signing in: inside PPLE Today the session comes from the host, so call `startKyc()`.
+
+### Email sign-in for people without a Thai mobile
+
+```ts
+new PPLEMiniApp({ ...config, emailLogin: true })
+```
+
+This adds the `pple:email_login` scope, so PPLE ID also offers sign-in by email: a
+six-digit code sent to the person's email, plus a Thai ID card check before the account
+is created. It serves people with no Thai mobile number, such as members living abroad.
+Without it, PPLE ID offers phone sign-in only and refuses an email-only session. It only
+applies to the browser sign-in redirect: PPLE Today signs people in by phone.
+
+An email-only person has no `phone` and is not an organization member. On PPLE Platform,
+pass the app's Email Login switch (`VITE_PPLE_EMAIL_LOGIN`), which a Platform Admin turns
+on: the platform refuses email-only people in apps without it.
