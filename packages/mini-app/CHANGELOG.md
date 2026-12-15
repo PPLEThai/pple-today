@@ -1,5 +1,11 @@
 # @pplethai/pple-today-miniapp-sdk
 
+## 0.5.0
+
+### Minor Changes
+
+- [#611](https://github.com/PPLEThai/pple-today/pull/611) [`91067f6`](https://github.com/PPLEThai/pple-today/commit/91067f67243297f779de3a197d268f283bbe8758) Thanks [@PanJ](https://github.com/PanJ)! - New `emailLogin` option adds the `pple:email_login` scope to browser sign-in, so PPLE ID also offers sign-in by email (a six-digit code plus a Thai ID card check before the account is created) for people without a Thai mobile number (#610). Like `kycOnSignIn`, it only affects the browser sign-in redirect; PPLE Today signs people in by phone. PPLE Platform sets it from an app's Email Login switch.
+
 ## 0.4.0
 
 ### Minor Changes
