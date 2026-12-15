@@ -19,6 +19,7 @@ export const ALLOWED_ROLES = [
  */
 export const MAIN_AD_ROLE_LABELS: Record<string, string> = {
   mp: 'ส.ส.',
+  mp_assistant: 'ผู้ช่วย ส.ส.',
   local: 'ทีมท้องถิ่น',
   tto: 'ตทอ.',
   province: 'ทีมจังหวัด',

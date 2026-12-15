@@ -1,3 +1,5 @@
+import { useCallback, useMemo } from 'react'
+
 import { Badge } from '@pple-today/web-ui/badge'
 import {
   Calendar,
@@ -23,6 +25,8 @@ import type {
   AdminSentNotificationSummary,
   NotificationInteractionIcon,
 } from '@api/backoffice/admin'
+
+import { reactQueryClient } from '~/libs/api-client'
 
 /** Same mapping as the mobile client's lucide icon map, so the preview matches the phone. */
 export const INTERACTION_ICON_COMPONENTS: Record<NotificationInteractionIcon, LucideIcon> = {
@@ -72,6 +76,20 @@ export const FIELD_TYPE_LABELS = {
 } as const
 
 export const CHANNEL_LABELS = { APP: 'ในแอป', TRAY: 'จากการแจ้งเตือน' } as const
+
+/**
+ * A role's AD label, for showing a role audience. Falls back to the stored
+ * value for a role AD no longer lists (or a Zitadel role from before AD was the
+ * source), so nothing ever renders blank.
+ */
+export const useRoleLabel = () => {
+  const rolesQuery = reactQueryClient.useQuery('/admin/notifications/roles', {})
+  const labels = useMemo(
+    () => new Map((rolesQuery.data ?? []).map((r) => [r.value, r.label])),
+    [rolesQuery.data]
+  )
+  return useCallback((role: string) => labels.get(role) ?? role, [labels])
+}
 
 export const formatAudience = (
   audience: AdminSentNotificationAudience,

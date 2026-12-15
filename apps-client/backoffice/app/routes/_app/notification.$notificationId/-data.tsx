@@ -23,6 +23,7 @@ import {
   formatAudience,
   INTERACTION_ICON_COMPONENTS,
   InteractionStateBadge,
+  useRoleLabel,
 } from 'components/notification/NotificationDisplay'
 import { Download, Loader2, Lock } from 'lucide-react'
 import { downloadCSV } from 'utils/csv'
@@ -253,6 +254,8 @@ export const Data = () => {
   })
   const closeMutation = reactQueryClient.useMutation('post', '/admin/notifications/sent/:id/close')
 
+  const roleLabel = useRoleLabel()
+
   const notification = query.data
   const interaction = notification?.interaction
 
@@ -346,7 +349,7 @@ export const Data = () => {
 
             <Card className="p-6 space-y-3">
               <Typography variant="h3">การส่ง</Typography>
-              <Row label="ผู้รับ">{formatAudience(notification.audience)}</Row>
+              <Row label="ผู้รับ">{formatAudience(notification.audience, roleLabel)}</Row>
               <Row label="จำนวนผู้รับ">{notification.recipientCount.toLocaleString()} คน</Row>
               <Row label="เปิดอ่านแล้ว">{notification.readCount.toLocaleString()} คน</Row>
               <Row label="ส่งโดย">{notification.sentBy?.name ?? '-'}</Row>

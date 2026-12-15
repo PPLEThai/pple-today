@@ -134,7 +134,10 @@ export const AdminNotificationController = new Elysia({
       body: AdminCountNotificationAudienceBody,
       response: {
         200: AdminCountNotificationAudienceResponse,
-        ...createErrorSchema(InternalErrorCode.INTERNAL_SERVER_ERROR),
+        ...createErrorSchema(
+          InternalErrorCode.NOTIFICATION_INVALID_RECIPIENTS,
+          InternalErrorCode.INTERNAL_SERVER_ERROR
+        ),
       },
     }
   )
@@ -149,7 +152,8 @@ export const AdminNotificationController = new Elysia({
       requiredLocalUser: true,
       detail: {
         summary: 'List roles a notification can target',
-        description: 'Every role an account holds, with how many accounts hold it.',
+        description:
+          'The AD roles defined in PPLE SSO (main roles, then extra roles), with their Thai labels. A role send reaches the PPLE Today accounts of the approved AD people holding them.',
       },
       response: {
         200: AdminNotificationRolesResponse,

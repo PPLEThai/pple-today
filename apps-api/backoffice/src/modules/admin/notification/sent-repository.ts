@@ -96,22 +96,6 @@ export class AdminSentNotificationRepository {
   }
 
   /**
-   * The roles accounts actually hold, with how many hold each — what a ROLE
-   * send can reach. Read from `UserRole` because that is what the send filters
-   * on.
-   */
-  async listRoles() {
-    return fromRepositoryPromise(async () => {
-      const rows = await this.prismaService.userRole.groupBy({
-        by: ['role'],
-        _count: { userId: true },
-        orderBy: { role: 'asc' },
-      })
-      return rows.map((row) => ({ role: row.role, userCount: row._count.userId }))
-    })
-  }
-
-  /**
    * Move an uploaded image to the public folder and return its URL. The push
    * and the notification centre load the image by URL long after the send, so
    * it cannot be a signed URL that expires.

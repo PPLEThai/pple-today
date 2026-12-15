@@ -13,6 +13,8 @@ import {
 import type { AdminSendNotificationBody } from './models'
 import { type SentNotificationRow, visibleTo } from './sent-repository'
 
+import type { SsoAdDirectory } from '../../../utils/sso-ad-directory'
+
 const NOW = new Date('2026-11-13T04:00:00.000Z')
 const ORIGIN = 'https://apps.example'
 const ADMIN = { userId: 'admin-1' }
@@ -22,7 +24,6 @@ const createService = (options: { interactive?: boolean } = {}) => {
     findMiniAppSlug: vi.fn(async (_id: string) =>
       ok({ slug: 'volunteer' } as { slug: string } | null)
     ),
-    listRoles: vi.fn(async () => ok([{ role: 'member', userCount: 3 }])),
     publishImage: vi.fn(async (path: string) => ok(`https://cdn.example/${path}`)),
     countRecipients: vi.fn(async (_id: string) => ok(42)),
     listSent: vi.fn(async (..._args: unknown[]) => ok({ rows: [], count: 0 })),
@@ -41,16 +42,26 @@ const createService = (options: { interactive?: boolean } = {}) => {
       ok({ userCount: 10, pushReachableCount: 7 })
     ),
   }
+  const ssoAdDirectory = {
+    listRoleOptions: vi.fn(async () => ok([{ value: 'pple-ad:hq', label: 'ส่วนกลาง' }])),
+    resolveRoleHolderPhoneNumbers: vi.fn(
+      async (_roles: string[]) =>
+        ok(['+66811111111', '+66822222222']) as Awaited<
+          ReturnType<SsoAdDirectory['resolveRoleHolderPhoneNumbers']>
+        >
+    ),
+  }
   const service = new AdminNotificationSendService(
     sentRepository as never,
     notificationRepository as never,
+    ssoAdDirectory,
     {
       miniAppRedirectOrigin: ORIGIN,
       interactiveNotificationsEnabled: options.interactive ?? true,
       now: () => NOW,
     }
   )
-  return { service, sentRepository, notificationRepository }
+  return { service, sentRepository, notificationRepository, ssoAdDirectory }
 }
 
 const body = (overrides: Partial<AdminSendNotificationBody> = {}): AdminSendNotificationBody => ({
@@ -229,6 +240,43 @@ describe('AdminNotificationSendService.send', () => {
     )
 
     expect(sentArgs(notificationRepository)[1].actionButtonText).toBeUndefined()
+  })
+
+  test('a role send reaches the AD role holders SSO names, and keeps the roles', async () => {
+    const { service, notificationRepository, ssoAdDirectory } = createService()
+
+    const result = await service.send(
+      body({ audience: { type: 'ROLE', roles: ['pple-ad:hq', 'pple-ad:hq', 'pple-ad:mp'] } }),
+      ADMIN
+    )
+
+    expect(result.isOk()).toBe(true)
+    expect(ssoAdDirectory.resolveRoleHolderPhoneNumbers).toHaveBeenCalledWith([
+      'pple-ad:hq',
+      'pple-ad:mp',
+    ])
+    expect(sentArgs(notificationRepository)[0]).toEqual({
+      type: 'AD_ROLE',
+      details: {
+        roles: ['pple-ad:hq', 'pple-ad:mp'],
+        phoneNumbers: ['+66811111111', '+66822222222'],
+      },
+    })
+  })
+
+  test('a role send stops when SSO cannot name the holders', async () => {
+    const { service, notificationRepository, ssoAdDirectory } = createService()
+    ssoAdDirectory.resolveRoleHolderPhoneNumbers.mockResolvedValueOnce(
+      err({ code: InternalErrorCode.INTERNAL_SERVER_ERROR, message: 'down' })
+    )
+
+    const result = await service.send(
+      body({ audience: { type: 'ROLE', roles: ['pple-ad:hq'] } }),
+      ADMIN
+    )
+
+    expect(codeOf(result)).toBe(InternalErrorCode.INTERNAL_SERVER_ERROR)
+    expect(notificationRepository.sendNotificationToUser).not.toHaveBeenCalled()
   })
 
   test('SMS fallback is only for phone-number sends', async () => {
@@ -413,6 +461,22 @@ describe('AdminNotificationSendService.countAudience', () => {
     })
   })
 
+  test('a role audience counts the AD role holders SSO names', async () => {
+    const { service, notificationRepository } = createService()
+
+    const result = await service.countAudience({ type: 'ROLE', roles: ['pple-ad:hq'] })
+
+    expect(result._unsafeUnwrap()).toEqual({
+      userCount: 10,
+      pushReachableCount: 7,
+      invalidPhoneNumbers: [],
+    })
+    expect(notificationRepository.countAudience).toHaveBeenCalledWith({
+      type: 'AD_ROLE',
+      details: { roles: ['pple-ad:hq'], phoneNumbers: ['+66811111111', '+66822222222'] },
+    })
+  })
+
   test('an empty selection counts zero without a query', async () => {
     const { service, notificationRepository } = createService()
 
@@ -424,6 +488,16 @@ describe('AdminNotificationSendService.countAudience', () => {
       invalidPhoneNumbers: [],
     })
     expect(notificationRepository.countAudience).not.toHaveBeenCalled()
+  })
+})
+
+describe('AdminNotificationSendService.listRoles', () => {
+  test('lists the AD roles from SSO, labelled', async () => {
+    const { service } = createService()
+
+    expect((await service.listRoles())._unsafeUnwrap()).toEqual([
+      { value: 'pple-ad:hq', label: 'ส่วนกลาง' },
+    ])
   })
 })
 
