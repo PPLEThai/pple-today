@@ -1,5 +1,11 @@
 # @client/mobile
 
+## 2.20.1
+
+### Patch Changes
+
+- [#613](https://github.com/PPLEThai/pple-today/pull/613) [`793b939`](https://github.com/PPLEThai/pple-today/commit/793b939cd5631d4d39613c13571fcefcb304469a) Thanks [@PanJ](https://github.com/PanJ)! - Drop the unused `pages_read_user_content` Facebook permission from mobile login and backend page-token verification so page managers can connect pages when the Meta app only grants `pages_show_list`, `pages_read_engagement`, and `pages_manage_metadata`.
+
 ## 2.20.0
 
 ### Minor Changes
