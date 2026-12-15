@@ -196,11 +196,14 @@ describe('PPLEMiniApp KYC', () => {
   })
 
   test.each([
-    [undefined, 'openid profile phone'],
-    [true, 'openid profile phone pple:kyc'],
-  ])('kycOnSignIn %s requests scope "%s"', (kycOnSignIn, scope) => {
+    [undefined, undefined, 'openid profile phone'],
+    [true, undefined, 'openid profile phone pple:kyc'],
+    [undefined, true, 'openid profile phone pple:email_login'],
+    [true, true, 'openid profile phone pple:kyc pple:email_login'],
+    [false, false, 'openid profile phone'],
+  ])('kycOnSignIn %s, emailLogin %s requests scope "%s"', (kycOnSignIn, emailLogin, scope) => {
     stubBrowser('https://miniapp.example.com/')
-    const miniApp = new PPLEMiniApp({ ...config, kycOnSignIn })
+    const miniApp = new PPLEMiniApp({ ...config, kycOnSignIn, emailLogin })
 
     expect((miniApp as unknown as { userManager: UserManager }).userManager.settings.scope).toBe(
       scope
