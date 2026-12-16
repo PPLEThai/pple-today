@@ -33,6 +33,7 @@ import { z } from 'zod/v4'
 import type { GetAuthMeResponse } from '@api/backoffice/app'
 import { environment } from '@app/env'
 import { type ActiveRoleInfo, activeRoleInfoFromUserInfo } from '@app/utils/active-role'
+import { type PartyMembership, partyMembershipFromUserInfo } from '@app/utils/party-membership'
 
 import { AuthSession, getAuthSession, getAuthSessionAsync, setAuthSession } from './session'
 
@@ -186,6 +187,50 @@ export const useActiveRole = () => {
     },
     enabled: !!discoveryQuery.data && !!sessionQuery.data,
     refetchInterval: ACTIVE_ROLE_POLL_INTERVAL_MS,
+  })
+}
+
+// PPLE ID caches a membership answer for five minutes, so asking more often
+// than that cannot see a renewal any sooner.
+const PARTY_MEMBERSHIP_STALE_TIME_MS = 5 * 60 * 1000
+
+// No `initialData`: a seeded `null` would read as "not a member" — and offer
+// สมัครสมาชิก to a member — until the first answer arrived.
+export const usePartyMembershipQuery = createQuery<
+  PartyMembership | null,
+  UseUserQueryVariables,
+  Record<string, any>
+>({
+  queryKey: ['party-membership'],
+  fetcher: async (variables: UseUserQueryVariables) => {
+    const userInfo = await fetchUserInfoAsync(
+      { accessToken: variables.session.accessToken },
+      variables.discovery
+    )
+    if (userInfo?.error) {
+      throw userInfo
+    }
+    try {
+      return partyMembershipFromUserInfo(userInfo)
+    } catch (error) {
+      console.error('Error parsing party membership:', error, userInfo?.membership)
+      throw error
+    }
+  },
+  retry: 1,
+})
+
+/** The signed-in person's party membership from PPLE ID; `null` = not a member. */
+export const usePartyMembership = () => {
+  const sessionQuery = useSessionQuery()
+  const discoveryQuery = useDiscoveryQuery()
+  return usePartyMembershipQuery({
+    variables: {
+      session: sessionQuery.data!,
+      discovery: discoveryQuery.data!,
+    },
+    enabled: !!discoveryQuery.data && !!sessionQuery.data,
+    staleTime: PARTY_MEMBERSHIP_STALE_TIME_MS,
   })
 }
 
@@ -534,6 +579,8 @@ export const useLogoutMutation = () => {
       await clearRecentMiniApps()
       // reset all reactQueryClient cache
       queryClient.resetQueries({ queryKey: reactQueryClient.getKey() })
+      // Membership is read from PPLE ID, not the API, so the reset above misses it.
+      queryClient.removeQueries({ queryKey: usePartyMembershipQuery.getKey() })
       router.dismissTo('/profile')
     },
   })
