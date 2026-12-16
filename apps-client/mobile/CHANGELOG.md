@@ -1,5 +1,11 @@
 # @client/mobile
 
+## 2.21.0
+
+### Minor Changes
+
+- [#617](https://github.com/PPLEThai/pple-today/pull/617) [`0c5465c`](https://github.com/PPLEThai/pple-today/commit/0c5465cbd3996fb18719a46babd92a32cbe37507) Thanks [@PanJ](https://github.com/PanJ)! - Show party membership on the profile tab: a สมาชิกรายปี / สมาชิกตลอดชีพ badge from PPLE ID, and a สถานะสมาชิกพรรค section with the member-since date, type and fee due date. When `EXPO_PUBLIC_MEMBER_MINI_APP_SLUG` is set, the section also opens the member system mini app to register, renew the yearly fee, or view membership details.
+
 ## 2.20.1
 
 ### Patch Changes
