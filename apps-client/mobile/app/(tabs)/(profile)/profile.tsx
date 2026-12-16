@@ -43,6 +43,7 @@ import {
   Clock3Icon,
   HandIcon,
   HeartIcon,
+  IdCardIcon,
   MapPinnedIcon,
   MessageCircleQuestionIcon,
   MessageSquareHeartIcon,
@@ -71,12 +72,15 @@ import { PartyInformationSection } from '@app/components/party-information'
 import { PollStatusBadge } from '@app/components/poll/poll-card'
 import { SafeAreaLayout } from '@app/components/safe-area-layout'
 import { environment } from '@app/env'
+import { logMiniAppOpen } from '@app/libs/analytics'
 import { reactQueryClient } from '@app/libs/api-client'
 import {
   useAuthMe,
   useDiscoveryQuery,
   useLoginMutation,
   useLogoutMutation,
+  usePartyMembership,
+  usePartyMembershipQuery,
   useSession,
 } from '@app/libs/auth'
 import { exhaustiveGuard } from '@app/libs/exhaustive-guard'
@@ -99,6 +103,12 @@ import {
 import { formatDateInterval } from '@app/libs/format-date-interval'
 import { getRoleName } from '@app/utils/get-role-name'
 import { createImageUrl } from '@app/utils/image'
+import { miniAppRoute } from '@app/utils/mini-app'
+import {
+  formatMembershipDate,
+  isFeeOverdue,
+  membershipTypeLabel,
+} from '@app/utils/party-membership'
 
 import packageJson from '../../../package.json'
 import { useBottomTabOnPress } from '../_layout'
@@ -157,6 +167,7 @@ const ProfileSetting = () => {
       queryClient.invalidateQueries({
         queryKey: reactQueryClient.getQueryKey('/facebook/linked-page'),
       })
+      queryClient.invalidateQueries({ queryKey: usePartyMembershipQuery.getKey() })
       await queryClient.resetQueries({ queryKey: reactQueryClient.getQueryKey('/profile/me') })
       await queryClient.resetQueries({
         queryKey: reactQueryClient.getQueryKey('/profile/participation/recent'),
@@ -208,6 +219,7 @@ const ProfileSetting = () => {
           </View>
         </View>
         <View className="bg-base-bg-light flex-1 flex flex-col gap-3 px-4 py-2.5">
+          <PartyMembershipSection />
           <FacebookPageSection />
           <FollowingSection />
           <ParticipationSection />
@@ -271,9 +283,12 @@ const ProfileSection = () => {
           <Text className="text-base-text-high font-heading-semibold text-2xl line-clamp-1">
             {profileQuery.data.name}
           </Text>
-          <Badge>
-            <Text>{getRoleName(profileQuery.data.roles, profileQuery.data.publicRole)}</Text>
-          </Badge>
+          <View className="flex flex-row flex-wrap gap-1">
+            <Badge>
+              <Text>{getRoleName(profileQuery.data.roles, profileQuery.data.publicRole)}</Text>
+            </Badge>
+            <PartyMembershipBadge />
+          </View>
         </View>
       </>
     )
@@ -293,6 +308,123 @@ const ProfileSection = () => {
     </View>
   )
 }
+/**
+ * สมาชิกรายปี / สมาชิกตลอดชีพ, from PPLE ID. Shown whether or not the member
+ * system mini app is configured: it only reads what PPLE ID already knows.
+ */
+const PartyMembershipBadge = () => {
+  const membershipQuery = usePartyMembership()
+  if (!membershipQuery.data) return null
+  return (
+    <Badge variant="outline" className="border-base-primary-default">
+      <Text className="text-base-primary-default">
+        {membershipTypeLabel(membershipQuery.data.type)}
+      </Text>
+    </Badge>
+  )
+}
+
+type MemberMiniAppPage = 'register' | 'renew' | 'profile'
+
+const MEMBER_MINI_APP_PATHS: Record<MemberMiniAppPage, string | undefined> = {
+  register: environment.EXPO_PUBLIC_MEMBER_MINI_APP_REGISTER_PATH,
+  renew: environment.EXPO_PUBLIC_MEMBER_MINI_APP_RENEW_PATH,
+  profile: environment.EXPO_PUBLIC_MEMBER_MINI_APP_PROFILE_PATH,
+}
+
+/**
+ * สถานะสมาชิกพรรค. The status comes from PPLE ID, so it shows whether or not the
+ * member system mini app is out yet; the buttons that open the mini app only
+ * show once EXPO_PUBLIC_MEMBER_MINI_APP_SLUG is set.
+ */
+const PartyMembershipSection = () => {
+  const router = useRouter()
+  const membershipQuery = usePartyMembership()
+  const slug = environment.EXPO_PUBLIC_MEMBER_MINI_APP_SLUG
+  const openMemberMiniApp = slug
+    ? (page: MemberMiniAppPage) => {
+        logMiniAppOpen(slug, 'profile_membership')
+        router.push(miniAppRoute(slug, MEMBER_MINI_APP_PATHS[page]))
+      }
+    : undefined
+
+  let body: React.ReactNode
+  if (membershipQuery.isPending) {
+    body = <View className="bg-base-bg-default h-10 rounded-lg w-full" />
+  } else if (membershipQuery.isError) {
+    body = (
+      <View className="flex flex-col gap-3">
+        <Text className="text-sm text-base-text-medium font-body-regular">
+          ไม่สามารถตรวจสอบสถานะสมาชิกได้ในขณะนี้
+        </Text>
+        <Button variant="outline" onPress={() => membershipQuery.refetch()}>
+          <Text>ลองอีกครั้ง</Text>
+        </Button>
+      </View>
+    )
+  } else if (!membershipQuery.data) {
+    body = (
+      <View className="flex flex-col gap-3">
+        <Text className="text-sm text-base-text-medium font-body-regular">ไม่พบข้อมูลสมาชิก</Text>
+        {openMemberMiniApp && (
+          <Button onPress={() => openMemberMiniApp('register')}>
+            <Text>สมัครสมาชิก</Text>
+          </Button>
+        )}
+      </View>
+    )
+  } else {
+    const membership = membershipQuery.data
+    const overdue = isFeeOverdue(membership)
+    body = (
+      <View className="flex flex-col gap-3">
+        <View className="flex flex-col gap-1">
+          <MembershipRow label="สมาชิกเมื่อ" value={formatMembershipDate(membership.memberSince)} />
+          <MembershipRow label="สถานะ" value={membershipTypeLabel(membership.type)} />
+          {membership.feeDueDate && (
+            <MembershipRow
+              label="วันครบกำหนดชำระค่าบำรุง"
+              value={formatMembershipDate(membership.feeDueDate)}
+              valueClassName={overdue ? 'text-system-danger-default' : undefined}
+            />
+          )}
+        </View>
+        {openMemberMiniApp && overdue && (
+          <Button onPress={() => openMemberMiniApp('renew')}>
+            <Text>ชำระค่าบำรุงสมาชิกรายปี</Text>
+          </Button>
+        )}
+        {openMemberMiniApp && (
+          <Button variant="outline" onPress={() => openMemberMiniApp('profile')}>
+            <Text>ดูข้อมูลสมาชิกพรรค</Text>
+          </Button>
+        )}
+      </View>
+    )
+  }
+
+  return (
+    <View className="flex flex-col gap-3 border border-base-outline-default rounded-xl py-3 px-4 bg-base-bg-white">
+      <View className="flex flex-row items-center pb-2.5 gap-2 border-b border-base-outline-default">
+        <Icon icon={IdCardIcon} size={32} strokeWidth={1.5} className="text-base-primary-default" />
+        <H2 className="text-xl text-base-text-high font-heading-semibold flex-1">
+          สถานะสมาชิกพรรค
+        </H2>
+      </View>
+      {body}
+    </View>
+  )
+}
+
+const MembershipRow = (props: { label: string; value: string; valueClassName?: string }) => (
+  <View className="flex flex-row flex-wrap gap-1">
+    <Text className="text-sm text-base-text-medium font-body-regular">{props.label} :</Text>
+    <Text className={cn('text-sm text-base-text-high font-body-semibold', props.valueClassName)}>
+      {props.value}
+    </Text>
+  </View>
+)
+
 export const AchievementSection = () => {
   return (
     <View className="rounded-xl border border-base-outline-default px-4 py-2 flex flex-col gap-2">

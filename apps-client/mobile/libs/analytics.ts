@@ -35,7 +35,13 @@ export function useScreenTracking() {
 }
 
 /** Where on the แอปฯ tab an app was opened from. */
-export type MiniAppOpenSource = 'grid' | 'recents' | 'search' | 'beta' | 'draft'
+export type MiniAppOpenSource =
+  | 'grid'
+  | 'recents'
+  | 'search'
+  | 'beta'
+  | 'draft'
+  | 'profile_membership'
 
 /**
  * Which entry points people actually use — the data the later, data-gated
