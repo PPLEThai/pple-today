@@ -1,6 +1,6 @@
 {
   "name": "@pplethai/pple-today-miniapp-sdk",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "PPLE Today Mini App SDK",
   "types": "./build/index.d.ts",
   "files": [
