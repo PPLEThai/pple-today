@@ -208,3 +208,37 @@ applies to the browser sign-in redirect: PPLE Today signs people in by phone.
 An email-only person has no `phone` and is not an organization member. On PPLE Platform,
 pass the app's Email Login switch (`VITE_PPLE_EMAIL_LOGIN`), which a Platform Admin turns
 on: the platform refuses email-only people in apps without it.
+
+### Secure login (1-hour passkey session)
+
+```ts
+const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+await miniApp.init()
+
+const profile = await miniApp.getProfile()
+profile?.secure_auth
+// {
+//   active: boolean,
+//   auth_method: 'passkey' | 'passkey_enrolled' | 'otp_sms' | 'otp_email',
+//   auth_time: number,   // Unix seconds
+//   expires_at: number,  // Unix seconds (<= auth_time + 3600)
+// }
+// or undefined for regular (non-secure-login) sessions
+```
+
+This adds the `pple:secure_login` scope and composes with `kycOnSignIn` and `emailLogin`.
+It requires a fresh passkey (creating one if the user does not have one) or OTP fallback
+with a 1-hour session limit and no refresh token:
+
+- **In a browser**: runs standard OIDC Authorization Code + PKCE with `pple:secure_login`.
+- **Inside PPLE Today**: skips the host's 30-day session bridge (both on `init()` and
+  when `getAccessToken()` sees an expiring token) and runs OIDC Authorization Code + PKCE.
+  Current PPLE Today builds intercept the authorize navigation and open it in the OS auth
+  browser (`ASWebAuthenticationSession` / Chrome Custom Tabs) so native passkeys work.
+- **Older PPLE Today builds**: navigate inside the WebView, where PPLE ID automatically
+  falls back to fresh OTP verification.
+- **Cancellation**: if the user cancels (`?error=access_denied`), `init()` removes the error
+  and `state` parameters from the URL and rejects instead of redirecting in a loop.
+- **Expiry**: if a stored secure-login session has expired, `init()` clears it and starts
+  a fresh sign-in redirect. Verify `secure_auth.active === true` on your server via PPLE ID's
+  `/oidc/v1/userinfo` or `/oauth/v2/introspect`.

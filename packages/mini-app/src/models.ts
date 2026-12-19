@@ -28,6 +28,18 @@ export const KycSchema = z.object({
 })
 export type Kyc = z.infer<typeof KycSchema>
 
+/**
+ * Secure-login metadata from PPLE ID's `/oidc/v1/userinfo` when the session was
+ * obtained with `pple:secure_login` (or for a client with mandatory secure login).
+ */
+export const SecureAuthSchema = z.object({
+  active: z.boolean(),
+  auth_method: z.enum(['passkey', 'passkey_enrolled', 'otp_sms', 'otp_email']),
+  auth_time: z.number(),
+  expires_at: z.number(),
+})
+export type SecureAuth = z.infer<typeof SecureAuthSchema>
+
 export const UserInfoSchema = z.object({
   sub: z.string(),
   name: z.string().optional(),
@@ -39,6 +51,9 @@ export const UserInfoSchema = z.object({
   // Absent from PPLE ID versions without KYC. A block this SDK cannot read (a
   // status added later) is dropped rather than failing the whole profile.
   kyc: KycSchema.optional().catch(undefined),
+  // Absent for regular (non-secure-login) sessions. A block this SDK cannot
+  // read (an auth method added later) is dropped rather than failing the profile.
+  secure_auth: SecureAuthSchema.optional().catch(undefined),
 })
 export type UserInfo = z.infer<typeof UserInfoSchema>
 

@@ -169,6 +169,37 @@ the user back to `return_to?kyc=passed|pending_review|cancelled`. See the
   of its own (its session comes from the host), so PPLE ID may ask the user to log in
   again. A token handoff for `/kyc` (PPLEThai/pple-sso#177) would fix this.
 
+## Secure login
+
+A mini app that sets `secureLogin: true` skips the host's 30-day session bridge and runs an OIDC
+Authorization Code + PKCE redirect with the `pple:secure_login` scope (1-hour passkey-backed
+session).
+
+Because embedded WebViews do not reliably support WebAuthn/passkeys, PPLE Today's `MiniAppWebView`
+intercepts top-frame navigations via `onShouldStartLoadWithRequest` when all of the following match:
+
+- Origin equals `EXPO_PUBLIC_OIDC_BASE_URL` and path is `/oauth/v2/authorize`
+- `scope` includes `pple:secure_login` and `response_type` includes `code`
+- `redirect_uri` is `https:` (or loopback `http:` in local/dev builds), has no embedded credentials,
+  and is either on a trusted domain (`peoplesparty.or.th`, `pplethai.org`, `ppleth.ai`) or matches
+  the current main frame's origin
+
+The host appends `pple_today_return=1` and opens the URL in the OS auth browser
+(`ASWebAuthenticationSession` on iOS / Chrome Custom Tabs on Android via
+`WebBrowser.openAuthSessionAsync`) with return URI `pple-today://mini-app-auth-callback`.
+
+1. PPLE ID (`pple-sso`) strips `pple_today_return` before forwarding to Zitadel, records it in
+   Redis for that `authRequestId` (only for `pple:secure_login` requests, 30 min TTL), and on both
+   success and error callbacks wraps the Zitadel-approved `callbackUrl` as
+   `pple-today://mini-app-auth-callback?callback=<encodeURIComponent(callbackUrl)>`.
+2. `app/+native-intent.tsx` ignores `mini-app-auth-callback` so Expo Router does not route it.
+3. `MiniAppWebView` validates the returned wrapper scheme/host/path and verifies the inner callback
+   matches the intercepted `redirect_uri`'s exact origin and pathname and contains `code` or
+   `error`, then loads it in the WebView via `window.location.replace(...)` so PKCE `sessionStorage`
+   is preserved.
+4. Cancel/dismiss returns cleanly without a stuck spinner. Older PPLE Today builds without this
+   handler navigate inside the WebView and receive PPLE ID's automatic OTP fallback.
+
 ## Capabilities
 
 PPLE Today tells a page what it offers. Before the page's own scripts, in the **top frame only**
@@ -426,7 +457,8 @@ a `mailto:` or `tel:` URL, and resolves `opened`. What that does inside an older
 ### Links that leave the page
 
 What PPLE Today's WebView does with a link, without the SDK (react-native-webview 16, no
-`onOpenWindow` or `onShouldStartLoadWithRequest` set by the host):
+`onOpenWindow` set by the host; `onShouldStartLoadWithRequest` only intercepts PPLE ID
+`pple:secure_login` authorize requests, see [Secure login](#secure-login)):
 
 | Link                                              | iOS                                                                                  | Android                   |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------- |
