@@ -18,6 +18,8 @@ import {
   KycResult,
   KycResultSchema,
   KycSchema,
+  SecureAuth,
+  SecureAuthSchema,
   UserInfo,
   UserInfoSchema,
 } from './models'
@@ -32,6 +34,7 @@ export type {
   OpenExternalResult,
   SaveFileOptions,
   SaveFileResult,
+  SecureAuth,
   User,
   UserInfo,
 }
@@ -55,6 +58,7 @@ const REFRESH_MARGIN_SECONDS = 30
 // What the authorization server appends to the redirect URI. They are spent
 // once the code is exchanged, and a reload would try to exchange them again.
 const AUTH_RESPONSE_PARAMS = ['code', 'state', 'session_state', 'iss']
+const AUTH_ERROR_PARAMS = ['error', 'error_description', 'error_uri']
 
 // How older PPLE Today hosts hand the session over in the launch URL.
 const LAUNCH_TOKEN_PARAMS = ['access_token', 'id_token', 'token_type', 'expires_in']
@@ -65,6 +69,7 @@ const KYC_RESULT_PARAM = 'kyc'
 const BASE_SCOPE = 'openid profile phone'
 const KYC_SCOPE = 'pple:kyc'
 const EMAIL_LOGIN_SCOPE = 'pple:email_login'
+const SECURE_LOGIN_SCOPE = 'pple:secure_login'
 
 export type PPLEMiniAppConfig = {
   oauthUrl: string
@@ -89,6 +94,15 @@ export type PPLEMiniAppConfig = {
    * without it.
    */
   emailLogin?: boolean
+  /**
+   * Require a short-lived (~1 hour) passkey-backed session (adds the
+   * `pple:secure_login` scope). Inside PPLE Today the SDK skips the host's
+   * 30-day session bridge and runs OIDC Authorization Code + PKCE instead,
+   * which current PPLE Today builds open in the OS auth browser for native
+   * passkey support (older builds fall back to fresh OTP inside the WebView).
+   * Composes with `kycOnSignIn` and `emailLogin`.
+   */
+  secureLogin?: boolean
 }
 
 export class PPLEMiniApp {
@@ -227,10 +241,14 @@ export class PPLEMiniApp {
       throw new Error('[PPLE Mini App] Invalid user info format received from OAuth server')
     }
 
-    // Keep any claims this SDK does not model, but never a `kyc` block it
-    // could not read. Userinfo's `kyc` is only the fallback while PPLE ID still
-    // sends it.
-    return { ...userInfoBody, kyc: kycStatus ?? userInfo.data.kyc }
+    // Keep any claims this SDK does not model, but never a `kyc` or
+    // `secure_auth` block it could not read. Userinfo's `kyc` is only the
+    // fallback while PPLE ID still sends it.
+    return {
+      ...userInfoBody,
+      kyc: kycStatus ?? userInfo.data.kyc,
+      secure_auth: userInfo.data.secure_auth,
+    }
   }
 
   /**
@@ -296,12 +314,13 @@ export class PPLEMiniApp {
    * Drops the spent authorization response from the address bar without a
    * navigation, keeping the rest of the URL and the router's history state.
    */
-  private removeAuthResponseFromUrl() {
+  private removeAuthResponseFromUrl(params: readonly string[] = AUTH_RESPONSE_PARAMS) {
+    if (!window.history?.replaceState) return
     const url = new URL(window.location.href)
-    const hadParams = AUTH_RESPONSE_PARAMS.some((param) => url.searchParams.has(param))
+    const hadParams = params.some((param) => url.searchParams.has(param))
     if (!hadParams) return
 
-    AUTH_RESPONSE_PARAMS.forEach((param) => url.searchParams.delete(param))
+    params.forEach((param) => url.searchParams.delete(param))
     window.history.replaceState(window.history.state, '', url.toString())
   }
 
@@ -326,6 +345,7 @@ export class PPLEMiniApp {
         BASE_SCOPE,
         config.kycOnSignIn ? KYC_SCOPE : null,
         config.emailLogin ? EMAIL_LOGIN_SCOPE : null,
+        config.secureLogin ? SECURE_LOGIN_SCOPE : null,
       ]
         .filter(Boolean)
         .join(' '),
@@ -338,7 +358,7 @@ export class PPLEMiniApp {
   async init() {
     console.log('[PPLE Mini App] Initializing PPLE Mini App...')
 
-    if (this.isMiniApp()) {
+    if (this.isMiniApp() && !this.config.secureLogin) {
       // Fast path: older hosts (and the first app a new host opens) put the
       // session in the launch URL, which needs no round trip.
       const token = await this.getAccessTokenFromUrl()
@@ -390,15 +410,24 @@ export class PPLEMiniApp {
         }
 
         console.error('[PPLE Mini App] Signin callback did not return a user')
-      } catch {
+      } catch (error) {
+        if (new URLSearchParams(window.location.search).has('error')) {
+          this.removeAuthResponseFromUrl([...AUTH_RESPONSE_PARAMS, ...AUTH_ERROR_PARAMS])
+          throw error
+        }
+
         console.warn('[PPLE Mini App] No signin callback to process')
 
         const currentUser = await this.userManager.getUser()
 
         if (currentUser) {
-          this._user = currentUser
-          console.log('[PPLE Mini App] Existing user found, no need to sign in again')
-          return
+          if (this.config.secureLogin && currentUser.expired) {
+            await this.userManager.removeUser()
+          } else {
+            this._user = currentUser
+            console.log('[PPLE Mini App] Existing user found, no need to sign in again')
+            return
+          }
         }
       }
 
@@ -414,7 +443,7 @@ export class PPLEMiniApp {
     const isExpiring =
       user.expires_at !== undefined && user.expires_at - Date.now() / 1000 <= REFRESH_MARGIN_SECONDS
 
-    if (!isExpiring || !hasBridge()) return user.access_token
+    if (!isExpiring || !hasBridge() || this.config.secureLogin) return user.access_token
 
     this.refreshPromise ??= this.requestUserFromBridge().finally(() => {
       this.refreshPromise = null
@@ -532,6 +561,7 @@ export class PPLEMiniApp {
     this._user = newUser
 
     const kyc = KycSchema.safeParse(this._user.profile.kyc)
+    const secureAuth = SecureAuthSchema.safeParse(this._user.profile.secure_auth)
 
     return {
       sub: this._user.profile.sub,
@@ -542,6 +572,7 @@ export class PPLEMiniApp {
       phone_number_verified: this._user.profile.phone_number_verified,
       updated_at: this._user.profile.updated_at,
       kyc: kyc.success ? kyc.data : undefined,
+      secure_auth: secureAuth.success ? secureAuth.data : undefined,
     }
   }
 

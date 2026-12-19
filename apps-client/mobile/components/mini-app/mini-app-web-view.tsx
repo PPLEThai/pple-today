@@ -25,6 +25,7 @@ import { hostCapabilitiesScript, hostScript } from '@app/utils/mini-app-capabili
 import { roleMismatchFromError } from '@app/utils/mini-app-role-gate'
 
 import { MiniAppSignInDialog, MiniAppSignInRequired } from './sign-in-dialog'
+import { useAuthSession } from './use-auth-session'
 import { useHaptics } from './use-haptics'
 import { useLoadingOverlay } from './use-loading-overlay'
 import { useOpenExternal } from './use-open-external'
@@ -270,6 +271,8 @@ export function MiniAppWebView({
   const loading = useLoadingOverlay(mainFrameUrlRef, webViewShown, launchUrl)
   // Links to a third-party service (a meeting), opened in the system browser.
   const openExternal = useOpenExternal(miniAppRef, mainFrameUrlRef)
+  // Secure-login OAuth flows, opened in the OS auth browser for passkey support.
+  const authSession = useAuthSession(miniAppRef, mainFrameUrlRef)
   // The host script first: it lists what this page may use (window.__ppleHost).
   const injectedBeforeLoad = [hostScript(), saveFile.script, injectedBottomInset]
     .filter(Boolean)
@@ -405,6 +408,7 @@ export function MiniAppWebView({
             <WebView
               ref={miniAppRef}
               onNavigationStateChange={onNavigationStateChange}
+              onShouldStartLoadWithRequest={authSession.onShouldStartLoadWithRequest}
               // Registering onMessage is what exposes window.ReactNativeWebView,
               // which tells the SDK this host speaks the session bridge. Public
               // apps get it too: they may link to an app that needs a session.
@@ -437,6 +441,7 @@ export function MiniAppWebView({
             <WebView
               ref={miniAppRef}
               onNavigationStateChange={onNavigationStateChange}
+              onShouldStartLoadWithRequest={authSession.onShouldStartLoadWithRequest}
               onMessage={onWebViewMessage}
               userAgent={userAgent}
               // The launch URL still carries the tokens in its query string, so

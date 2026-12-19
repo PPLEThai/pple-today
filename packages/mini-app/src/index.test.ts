@@ -196,19 +196,24 @@ describe('PPLEMiniApp KYC', () => {
   })
 
   test.each([
-    [undefined, undefined, 'openid profile phone'],
-    [true, undefined, 'openid profile phone pple:kyc'],
-    [undefined, true, 'openid profile phone pple:email_login'],
-    [true, true, 'openid profile phone pple:kyc pple:email_login'],
-    [false, false, 'openid profile phone'],
-  ])('kycOnSignIn %s, emailLogin %s requests scope "%s"', (kycOnSignIn, emailLogin, scope) => {
-    stubBrowser('https://miniapp.example.com/')
-    const miniApp = new PPLEMiniApp({ ...config, kycOnSignIn, emailLogin })
+    [undefined, undefined, undefined, 'openid profile phone'],
+    [true, undefined, undefined, 'openid profile phone pple:kyc'],
+    [undefined, true, undefined, 'openid profile phone pple:email_login'],
+    [undefined, undefined, true, 'openid profile phone pple:secure_login'],
+    [true, true, undefined, 'openid profile phone pple:kyc pple:email_login'],
+    [true, true, true, 'openid profile phone pple:kyc pple:email_login pple:secure_login'],
+    [false, false, false, 'openid profile phone'],
+  ])(
+    'kycOnSignIn %s, emailLogin %s, secureLogin %s requests scope "%s"',
+    (kycOnSignIn, emailLogin, secureLogin, scope) => {
+      stubBrowser('https://miniapp.example.com/')
+      const miniApp = new PPLEMiniApp({ ...config, kycOnSignIn, emailLogin, secureLogin })
 
-    expect((miniApp as unknown as { userManager: UserManager }).userManager.settings.scope).toBe(
-      scope
-    )
-  })
+      expect((miniApp as unknown as { userManager: UserManager }).userManager.settings.scope).toBe(
+        scope
+      )
+    }
+  )
 
   describe('getProfile', () => {
     const kyc = {
@@ -399,5 +404,215 @@ describe('PPLEMiniApp KYC', () => {
         headers: { Authorization: 'Bearer access' },
       })
     })
+  })
+})
+
+describe('PPLEMiniApp secureLogin', () => {
+  const toBase64Url = (value: object) =>
+    btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+  const makeIdToken = (expOffsetSeconds = 3600) => {
+    const now = Math.floor(Date.now() / 1000)
+    return [
+      toBase64Url({ alg: 'none' }),
+      toBase64Url({
+        sub: 'user-1',
+        aud: 'client-id',
+        iss: 'https://sso.example.com',
+        iat: now,
+        exp: now + expOffsetSeconds,
+      }),
+      'signature',
+    ].join('.')
+  }
+
+  const miniAppUserAgent = `${browserUserAgent} PPLETodayApp/2.10.0 MiniApp`
+
+  const stubMiniApp = (href: string, postMessage = vi.fn()) => {
+    const url = new URL(href)
+    const replaceState = vi.fn()
+    vi.stubGlobal('navigator', { userAgent: miniAppUserAgent })
+    vi.stubGlobal('window', {
+      location: { search: url.search, href },
+      history: { state: { key: 'router' }, replaceState },
+      localStorage: memoryStorage(),
+      sessionStorage: memoryStorage(),
+      ReactNativeWebView: { postMessage },
+    })
+    return { postMessage, replaceState }
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  test('skips launch URL token and host session bridge inside PPLE Today and runs signinRedirect', async () => {
+    const { postMessage } = stubMiniApp('https://miniapp.example.com/?access_token=host-token')
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(new Error('no callback'))
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(null)
+    const signinRedirect = vi.spyOn(UserManager.prototype, 'signinRedirect').mockResolvedValue()
+
+    const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+    await miniApp.init()
+
+    expect(postMessage).not.toHaveBeenCalled()
+    expect(signinRedirect).toHaveBeenCalledTimes(1)
+  })
+
+  test('processes signinCallback inside PPLE Today when returning from the OS auth browser', async () => {
+    const { replaceState } = stubMiniApp(
+      'https://miniapp.example.com/callback?code=abc&state=xyz&iss=https%3A%2F%2Fsso.example.com'
+    )
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockResolvedValue(
+      new User({
+        access_token: 'secure-access',
+        id_token: makeIdToken(),
+        token_type: 'Bearer',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        profile: {} as never,
+      })
+    )
+
+    const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+    await miniApp.init()
+
+    expect(await miniApp.getAccessToken()).toBe('secure-access')
+    expect(replaceState).toHaveBeenCalledWith(
+      { key: 'router' },
+      '',
+      'https://miniapp.example.com/callback'
+    )
+  })
+
+  test('removes an expired stored user and triggers signinRedirect, while reusing a valid one', async () => {
+    stubMiniApp('https://miniapp.example.com/')
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(new Error('no callback'))
+    const expiredUser = new User({
+      access_token: 'expired',
+      token_type: 'Bearer',
+      expires_at: Math.floor(Date.now() / 1000) - 60,
+      profile: { sub: 'user-1' } as never,
+    })
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(expiredUser)
+    const removeUser = vi.spyOn(UserManager.prototype, 'removeUser').mockResolvedValue()
+    const signinRedirect = vi.spyOn(UserManager.prototype, 'signinRedirect').mockResolvedValue()
+
+    await new PPLEMiniApp({ ...config, secureLogin: true }).init()
+
+    expect(removeUser).toHaveBeenCalledTimes(1)
+    expect(signinRedirect).toHaveBeenCalledTimes(1)
+
+    vi.restoreAllMocks()
+    stubMiniApp('https://miniapp.example.com/')
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(new Error('no callback'))
+    const validUser = new User({
+      access_token: 'valid',
+      token_type: 'Bearer',
+      expires_at: Math.floor(Date.now() / 1000) + 1800,
+      profile: { sub: 'user-1' } as never,
+    })
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(validUser)
+    const removeUser2 = vi.spyOn(UserManager.prototype, 'removeUser').mockResolvedValue()
+    const signinRedirect2 = vi.spyOn(UserManager.prototype, 'signinRedirect').mockResolvedValue()
+
+    const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+    await miniApp.init()
+
+    expect(removeUser2).not.toHaveBeenCalled()
+    expect(signinRedirect2).not.toHaveBeenCalled()
+    expect(await miniApp.getAccessToken()).toBe('valid')
+  })
+
+  test('strips error params and rejects without redirecting on OAuth error callback', async () => {
+    const { replaceState } = stubMiniApp(
+      'https://miniapp.example.com/callback?error=access_denied&error_description=User+cancelled&state=xyz&tab=sign'
+    )
+    const callbackError = new Error('User cancelled')
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(callbackError)
+    const signinRedirect = vi.spyOn(UserManager.prototype, 'signinRedirect').mockResolvedValue()
+
+    await expect(new PPLEMiniApp({ ...config, secureLogin: true }).init()).rejects.toBe(
+      callbackError
+    )
+    expect(replaceState).toHaveBeenCalledWith(
+      { key: 'router' },
+      '',
+      'https://miniapp.example.com/callback?tab=sign'
+    )
+    expect(signinRedirect).not.toHaveBeenCalled()
+  })
+
+  test('does not refresh via the host session bridge when token is expiring', async () => {
+    const { postMessage } = stubMiniApp('https://miniapp.example.com/')
+    vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(new Error('no callback'))
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(
+      new User({
+        access_token: 'soon-expiring',
+        token_type: 'Bearer',
+        expires_at: Math.floor(Date.now() / 1000) + 10,
+        profile: { sub: 'user-1' } as never,
+      })
+    )
+
+    const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+    await miniApp.init()
+
+    expect(await miniApp.getAccessToken()).toBe('soon-expiring')
+    expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  test('getProfile returns valid secure_auth and drops malformed secure_auth', async () => {
+    const validSecureAuth = {
+      active: true,
+      auth_method: 'passkey' as const,
+      auth_time: 1797660434,
+      expires_at: 1797664034,
+    }
+
+    const setupSignedIn = async (secureAuthPayload: unknown) => {
+      stubMiniApp('https://miniapp.example.com/')
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string | URL | Request) =>
+          String(input) === 'https://sso.example.com/api/kyc/status'
+            ? new Response(null, { status: 404 })
+            : Response.json({ sub: 'user-1', secure_auth: secureAuthPayload })
+        )
+      )
+      vi.spyOn(UserManager.prototype, 'signinCallback').mockRejectedValue(new Error('no callback'))
+      vi.spyOn(UserManager.prototype, 'getUser').mockImplementation(async function (
+        this: UserManager
+      ) {
+        const stored = await this.settings.userStore.get(
+          `user:${config.oauthUrl}:${config.oauthClientId}`
+        )
+        return stored ? User.fromStorageString(stored) : null
+      })
+      vi.spyOn(UserManager.prototype, 'metadataService', 'get').mockReturnValue({
+        getUserInfoEndpoint: async () => 'https://sso.example.com/userinfo',
+      } as never)
+
+      const miniApp = new PPLEMiniApp({ ...config, secureLogin: true })
+      const manager = (miniApp as unknown as { userManager: UserManager }).userManager
+      await manager.storeUser(
+        new User({
+          access_token: 'access',
+          token_type: 'Bearer',
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+          profile: { sub: 'user-1' } as never,
+        })
+      )
+      await miniApp.init()
+      return miniApp
+    }
+
+    const validMiniApp = await setupSignedIn(validSecureAuth)
+    expect((await validMiniApp.getProfile())?.secure_auth).toEqual(validSecureAuth)
+
+    vi.restoreAllMocks()
+    const invalidMiniApp = await setupSignedIn({ active: true, auth_method: 'unknown_future' })
+    const invalidProfile = await invalidMiniApp.getProfile()
+    expect(invalidProfile?.sub).toBe('user-1')
+    expect(invalidProfile?.secure_auth).toBeUndefined()
   })
 })
