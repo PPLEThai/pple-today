@@ -1,5 +1,11 @@
 # @pplethai/pple-today-miniapp-sdk
 
+## 0.6.0
+
+### Minor Changes
+
+- [#620](https://github.com/PPLEThai/pple-today/pull/620) [`e21a308`](https://github.com/PPLEThai/pple-today/commit/e21a3080b49dc6b58848cf8879b198e3ae97b3f4) Thanks [@PanJ](https://github.com/PanJ)! - Support 1-hour passkey-backed `pple:secure_login` flows in PPLE Today (#619): `MiniAppWebView` intercepts PPLE ID `/oauth/v2/authorize` requests with `pple:secure_login` and opens them in the OS auth browser (`ASWebAuthenticationSession` / Chrome Custom Tabs) via `pple-today://mini-app-auth-callback`, and `@pplethai/pple-today-miniapp-sdk` adds `secureLogin?: boolean` and `profile.secure_auth`.
+
 ## 0.5.0
 
 ### Minor Changes
