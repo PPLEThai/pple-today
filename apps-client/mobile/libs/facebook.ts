@@ -5,11 +5,19 @@ import { QUERY_KEY_SYMBOL } from '@pple-today/api-client'
 
 import { reactQueryClient } from './api-client'
 
+/** Permissions connecting a page cannot work without. */
 export const FACEBOOK_PAGE_PERMISSIONS = [
   'pages_show_list',
   'pages_read_engagement',
   'pages_manage_metadata',
 ]
+
+/**
+ * Permissions asked for at login. `business_management` is optional: it lets
+ * `/me/accounts` return pages the person can only reach through a business
+ * portfolio, so someone who declines it can still connect their other pages.
+ */
+const FACEBOOK_LOGIN_PERMISSIONS = [...FACEBOOK_PAGE_PERMISSIONS, 'business_management']
 
 export class FacebookLoginCancelledError extends Error {
   constructor() {
@@ -104,8 +112,8 @@ let reportCachedTokenCheck: (check: FacebookCachedTokenCheck) => void = () => {}
 /**
  * Returns a Facebook user access token carrying the page permissions.
  *
- * The SDK persists the token from an earlier login, so reuse it when it already
- * holds every page permission and Facebook still accepts it. Only fall back to
+ * The SDK persists the token from an earlier login, so reuse it when there is
+ * nothing left to ask the person for and Facebook still accepts it. Only fall back to
  * `LoginManager.logInWithPermissions` — which switches to the Facebook app or a
  * browser — when there is no usable token.
  */
@@ -123,7 +131,7 @@ export async function getFacebookPageAccessToken(
   // earlier failed login made every new login fail with com.facebook.sdk.login
   // until the app was reinstalled.
   LoginManager.logOut()
-  const loginResult = await LoginManager.logInWithPermissions(FACEBOOK_PAGE_PERMISSIONS)
+  const loginResult = await LoginManager.logInWithPermissions(FACEBOOK_LOGIN_PERMISSIONS)
   if (loginResult.isCancelled) {
     throw new FacebookLoginCancelledError()
   }
@@ -162,7 +170,7 @@ async function getCachedFacebookPageAccessToken(): Promise<string | null> {
     report({ result: 'none' })
     return null
   }
-  const missing = missingPagePermissions(current.permissions)
+  const missing = unaskedPermissions(current)
   if (missing.length > 0) {
     report({ result: 'missing_permissions', missingPermissions: missing })
     return null
@@ -182,7 +190,7 @@ async function getCachedFacebookPageAccessToken(): Promise<string | null> {
     report({ result: 'none' })
     return null
   }
-  const refreshedMissing = missingPagePermissions(refreshed.permissions)
+  const refreshedMissing = unaskedPermissions(refreshed)
   if (refreshedMissing.length > 0) {
     report({ result: 'missing_permissions', missingPermissions: refreshedMissing })
     return null
@@ -194,6 +202,21 @@ async function getCachedFacebookPageAccessToken(): Promise<string | null> {
 function missingPagePermissions(permissions: string[]) {
   const granted = new Set(permissions)
   return FACEBOOK_PAGE_PERMISSIONS.filter((permission) => !granted.has(permission))
+}
+
+/**
+ * What a cached token still needs a login for: a missing page permission, or an
+ * optional one the person has not been asked for yet. An optional permission
+ * they declined is left alone, so they are not asked on every connect.
+ */
+function unaskedPermissions(token: AccessToken) {
+  const granted = new Set(token.permissions)
+  const declined = new Set(token.declinedPermissions)
+  return FACEBOOK_LOGIN_PERMISSIONS.filter(
+    (permission) =>
+      !granted.has(permission) &&
+      (FACEBOOK_PAGE_PERMISSIONS.includes(permission) || !declined.has(permission))
+  )
 }
 
 export const useFacebookPagesQuery = createQuery({
