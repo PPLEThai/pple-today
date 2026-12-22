@@ -15,12 +15,12 @@ import { err } from '@pple-today/api-common/utils'
 import { fromRepositoryPromise } from '@pple-today/api-common/utils'
 import { FacebookPageLinkedStatus } from '@pple-today/database/prisma'
 import { TAnySchema } from '@sinclair/typebox'
-import { Check } from '@sinclair/typebox/value'
+import { Check, Value } from '@sinclair/typebox/value'
 import { createHmac } from 'crypto'
 import { Elysia, t } from 'elysia'
 import { fromPromise, ok } from 'neverthrow'
 
-import { ConnectAttemptRecord } from './connect-attempt'
+import { ConnectAttemptRecord, redactSecrets } from './connect-attempt'
 
 import { ConfigServicePlugin } from '../../plugins/config'
 import { FileServicePlugin } from '../../plugins/file'
@@ -37,27 +37,53 @@ const FACEBOOK_REQUIRED_PAGE_PERMISSIONS = [
   'pages_manage_metadata',
 ] as const
 
+/** Request parameters whose values must never reach a log or an error message. */
+const SECRET_QUERY_PARAMS = [
+  'access_token',
+  'input_token',
+  'fb_exchange_token',
+  'client_secret',
+  'appsecret_proof',
+  'code',
+]
+
+/** The Graph API's own error numbers, kept on internal errors for classification only. */
+type GraphError = { code: number; subcode?: number }
+
 /**
- * Sorts a Graph API error by what the caller can do about it, from the raw
- * error body that `makeRequest` puts in the message:
+ * Sorts a Graph API error by what the caller can do about it, from the numeric
+ * `code` and `error_subcode` that `sendRequest` keeps on its error:
  * - `invalid-token`: OAuth error 190, the token expired or was revoked.
  * - `permission`: the token lacks a permission, or the person lacks the page
  *   role, for this call (codes 3, 10, 200–299, and 100 with subcode 33).
+ *
+ * Null for any other code, and for failures without a Graph error body.
  */
-function classifyFacebookError(rawMessage: string): 'invalid-token' | 'permission' | null {
-  let body: unknown
-  try {
-    body = JSON.parse(rawMessage)
-  } catch {
-    return null
-  }
-  const error = (body as { error?: { code?: unknown; error_subcode?: unknown } } | null)?.error
-  const code = error?.code
-  if (typeof code !== 'number') return null
+function classifyFacebookError(error: {
+  message: string
+  graphError?: GraphError
+}): 'invalid-token' | 'permission' | null {
+  if (!error.graphError) return null
+  const { code, subcode } = error.graphError
   if (code === 190) return 'invalid-token'
   if (code === 3 || code === 10 || (code >= 200 && code < 300)) return 'permission'
-  if (code === 100 && error?.error_subcode === 33) return 'permission'
+  if (code === 100 && subcode === 33) return 'permission'
   return null
+}
+
+/** Drops `graphError`, which is internal and must not end up in an API response. */
+function withoutGraphError<E extends { code: InternalErrorCode; message: string }>(error: E) {
+  return { code: error.code, message: error.message } as E extends unknown
+    ? Pick<E, 'code' | 'message'>
+    : never
+}
+
+type GraphRequestOptions<T extends TAnySchema> = Partial<RequestInit> & {
+  /** Path only. Parameters go in `query`, because the path is logged. */
+  path: string
+  responseSchema: T
+  query: URLSearchParams
+  accessToken?: string
 }
 
 export class FacebookRepository {
@@ -84,14 +110,13 @@ export class FacebookRepository {
     return hash
   }
 
-  private async makeRequest<T extends TAnySchema>(
-    options: Partial<RequestInit> & {
-      path: string
-      responseSchema: T
-      query: URLSearchParams
-      accessToken?: string
-    }
-  ) {
+  /**
+   * Calls the Graph API. Never logs the query or a response body, because both
+   * carry access tokens. The returned error has Facebook's own message, plus
+   * `graphError` for `classifyFacebookError`; pass the error through
+   * `withoutGraphError` before returning it from a public method.
+   */
+  private async sendRequest<T extends TAnySchema>(options: GraphRequestOptions<T>) {
     const { path, responseSchema, query, accessToken, ...requestOptions } = options
 
     if (accessToken) query.set('appsecret_proof', this.getAppSecretProof(accessToken))
@@ -100,55 +125,67 @@ export class FacebookRepository {
       `${this.facebookConfig.apiUrl}${path}?${query.toString()}`,
       requestOptions
     )
+    const { status } = response
 
-    if (!response.ok) {
-      const responseText = await response.text()
+    const jsonBody = await fromPromise<unknown, null>(response.json(), () => null)
+
+    if (jsonBody.isOk() && Check(ErrorBody, jsonBody.value)) {
+      const { error } = jsonBody.value
+
+      // Facebook can echo the token it was given, e.g. "Malformed access token ...".
+      const message = redactSecrets(
+        SECRET_QUERY_PARAMS.flatMap((name) => query.getAll(name))
+          .filter((secret) => secret !== '')
+          .reduce((text, secret) => text.split(secret).join('[REDACTED]'), error.message)
+      )
 
       this.loggerService.error({
-        error: responseText,
-        message: 'Failed to parse Facebook API response',
+        message: 'Facebook API returned an error',
+        path,
+        status,
+        facebookError: {
+          code: error.code,
+          subcode: error.error_subcode,
+          type: error.type,
+          message,
+          fbtraceId: error.fbtrace_id,
+        },
       })
 
       // Surface Facebook's own message (e.g. "(#200) ... pages_manage_metadata")
       // rather than the raw JSON body, so the backoffice UI can show it as-is.
-      let errorBody: unknown
-      try {
-        errorBody = JSON.parse(responseText)
-      } catch {
-        errorBody = null
-      }
+      const graphError: GraphError = { code: error.code, subcode: error.error_subcode }
+      return err({ code: InternalErrorCode.FACEBOOK_API_ERROR, message, graphError })
+    }
+
+    if (!response.ok) {
+      this.loggerService.error({
+        message: 'Facebook API request failed without a Graph error body',
+        path,
+        status,
+      })
 
       return err({
         code: InternalErrorCode.FACEBOOK_API_ERROR,
-        message: Check(ErrorBody, errorBody) ? errorBody.error.message : responseText,
+        message: `Facebook API request failed with status ${status}`,
       })
     }
-
-    const jsonBody = await fromPromise(response.json(), () => ({
-      code: InternalErrorCode.FACEBOOK_API_ERROR,
-      message: 'Failed to parse Facebook API response',
-    }))
 
     if (jsonBody.isErr()) {
       this.loggerService.error({
-        error: jsonBody.error,
         message: 'Failed to parse Facebook API response',
+        path,
+        status,
       })
-      return err(jsonBody.error)
-    }
 
-    if (Check(ErrorBody, jsonBody.value)) {
       return err({
         code: InternalErrorCode.FACEBOOK_API_ERROR,
-        message: jsonBody.value.error.message,
+        message: 'Failed to parse Facebook API response',
       })
     }
 
     if (!Check(responseSchema, jsonBody.value)) {
-      this.loggerService.error({
-        error: jsonBody.value,
-        message: 'Invalid response format from Facebook API',
-      })
+      this.logInvalidResponse(path, responseSchema, jsonBody.value)
 
       return err({
         code: InternalErrorCode.FACEBOOK_INVALID_RESPONSE,
@@ -159,10 +196,30 @@ export class FacebookRepository {
     this.loggerService.info({
       message: 'Successfully fetched data from Facebook API',
       path,
-      data: jsonBody.value,
     })
 
     return ok(jsonBody.value)
+  }
+
+  /** Logs which field broke the schema, but not its value, which may be a token. */
+  private logInvalidResponse(path: string, schema: TAnySchema, body: unknown) {
+    const issue = Value.Errors(schema, body).First()
+
+    this.loggerService.error({
+      message: 'Invalid response format from Facebook API',
+      path,
+      invalidField: issue?.path,
+      reason: issue?.message,
+    })
+  }
+
+  /** `sendRequest` for callers that do not need to classify the Graph error. */
+  private async makeRequest<T extends TAnySchema>(options: GraphRequestOptions<T>) {
+    const result = await this.sendRequest(options)
+
+    if (result.isErr()) return err(withoutGraphError(result.error))
+
+    return ok(result.value)
   }
 
   private async getAccessToken(queryParams: URLSearchParams) {
@@ -241,10 +298,7 @@ export class FacebookRepository {
     }
 
     if (!Check(InspectAccessTokenResponse, response.value)) {
-      this.loggerService.error({
-        error: response.value,
-        message: 'Invalid debug_token response format from Facebook API',
-      })
+      this.logInvalidResponse('/debug_token', InspectAccessTokenResponse, response.value)
       return err({
         code: InternalErrorCode.FACEBOOK_INVALID_RESPONSE,
         message: 'Invalid response format from Facebook API',
@@ -260,7 +314,7 @@ export class FacebookRepository {
       access_token: pageAccessToken,
     })
 
-    const result = await this.makeRequest({
+    const result = await this.sendRequest({
       path: `/${pageId}/subscribed_apps`,
       method: 'POST',
       accessToken: pageAccessToken,
@@ -273,7 +327,7 @@ export class FacebookRepository {
     if (result.isErr()) {
       // Name the fix for whoever approves: only the page manager can repair
       // a token that lost its permissions, by reconnecting the page in the app.
-      switch (classifyFacebookError(result.error.message)) {
+      switch (classifyFacebookError(result.error)) {
         case 'invalid-token':
           return err({
             code: InternalErrorCode.FACEBOOK_INVALID_ACCESS_TOKEN,
@@ -286,7 +340,7 @@ export class FacebookRepository {
             message: `The page manager did not grant enough Facebook access for this page and must unlink and reconnect it in the app. Facebook said: ${result.error.message}`,
           })
         default:
-          return err(result.error)
+          return err(withoutGraphError(result.error))
       }
     }
 
@@ -434,7 +488,7 @@ export class FacebookRepository {
     })
 
     const response = await this.makeRequest({
-      path: `/${pageId}?${queryParams.toString()}`,
+      path: `/${pageId}`,
       query: queryParams,
       accessToken: pageAccessToken,
       responseSchema: t.Pick(GetPageDetailsResponse, ['id', 'name', 'picture']),
@@ -482,14 +536,14 @@ export class FacebookRepository {
       })
     }
 
-    const probe = await this.makeRequest({
+    const probe = await this.sendRequest({
       path: `/${pageId}/subscribed_apps`,
       query: new URLSearchParams({ access_token: pageAccessToken }),
       accessToken: pageAccessToken,
       responseSchema: t.Object({ data: t.Array(t.Unknown()) }),
     })
     if (probe.isErr()) {
-      switch (classifyFacebookError(probe.error.message)) {
+      switch (classifyFacebookError(probe.error)) {
         case 'invalid-token':
           return err({
             code: InternalErrorCode.FACEBOOK_INVALID_ACCESS_TOKEN,
@@ -503,7 +557,7 @@ export class FacebookRepository {
             message: `The user's role on this page cannot manage its subscriptions. Facebook said: ${probe.error.message}`,
           })
         default:
-          return err(probe.error)
+          return err(withoutGraphError(probe.error))
       }
     }
 
@@ -524,7 +578,7 @@ export class FacebookRepository {
     })
 
     const response = await this.makeRequest({
-      path: `/${pageId}/posts?${queryParams.toString()}`,
+      path: `/${pageId}/posts`,
       query: queryParams,
       accessToken: pageAccessToken,
       responseSchema: GetPagePostsResponse,
@@ -551,7 +605,7 @@ export class FacebookRepository {
     })
 
     const response = await this.makeRequest({
-      path: `/${postId}?${queryParams.toString()}`,
+      path: `/${postId}`,
       query: queryParams,
       accessToken: pageAccessToken,
       responseSchema: PagePost,
