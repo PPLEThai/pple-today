@@ -17,6 +17,42 @@ const PinoLevelToSeverityLookup: Record<string, string> = {
   fatal: 'CRITICAL',
 }
 
+const REDACTED = '[REDACTED]'
+
+/**
+ * Query params that carry a Facebook user token, an OAuth code or the webhook
+ * verify token (`/facebook/token/*` and `/facebook/webhook`).
+ */
+const SECRET_QUERY_PARAMS = ['facebookToken', 'code', 'hub.verify_token']
+
+const SECRET_URL_PARAM_PATTERN = /([?&](?:facebookToken|code|hub\.verify_token)=)[^&#]*/g
+
+/** Token fields inside the JSON text of a validation error, which quotes the input. */
+const SECRET_JSON_FIELD_PATTERN =
+  /("(?:facebookToken|facebookPageAccessToken|accessToken|access_token)"\s*:\s*)"(?:[^"\\]|\\.)*"/g
+
+const redactQuery = (query: Record<string, unknown> | undefined) => {
+  if (!query) return query
+
+  return Object.fromEntries(
+    Object.entries(query).map(([name, value]) => [
+      name,
+      SECRET_QUERY_PARAMS.includes(name) ? REDACTED : value,
+    ])
+  )
+}
+
+const redactMessage = (message: unknown, query: Record<string, unknown> | undefined) => {
+  if (typeof message !== 'string') return message
+
+  return SECRET_QUERY_PARAMS.flatMap((name) => query?.[name] ?? [])
+    .filter((secret) => typeof secret === 'string' && secret !== '')
+    .reduce<string>(
+      (text, secret) => text.split(JSON.stringify(secret)).join(`"${REDACTED}"`),
+      message.replace(SECRET_JSON_FIELD_PATTERN, `$1"${REDACTED}"`)
+    )
+}
+
 const formatters = {
   level(label, number) {
     return {
@@ -27,7 +63,7 @@ const formatters = {
   log(object) {
     if (isContext(object)) {
       const log: Record<string, any> = {
-        query: object.query,
+        query: redactQuery(object.query),
         params: object.params,
         path: object.path,
         headers: Object.fromEntries(object.request.headers.entries()),
@@ -47,7 +83,7 @@ const formatters = {
           const { code, error, request } = object
 
           log.code = code
-          log.originalUrl = request.url
+          log.originalUrl = request.url.replace(SECRET_URL_PARAM_PATTERN, `$1${REDACTED}`)
 
           if ('message' in error) {
             log.message = error.message
@@ -62,6 +98,8 @@ const formatters = {
             log.message = 'Unknown error'
           }
         }
+
+        log.message = redactMessage(log.message, object.query)
       }
 
       if (object.store.responseTime) {
