@@ -1,5 +1,11 @@
 # @pple-today/api-common
 
+## 1.14.1
+
+### Patch Changes
+
+- [#622](https://github.com/PPLEThai/pple-today/pull/622) [`4e180c4`](https://github.com/PPLEThai/pple-today/commit/4e180c42b5e8217e62867a644030621120779e18) Thanks [@PanJ](https://github.com/PanJ)! - Keep Facebook access tokens and OAuth codes out of the server logs, and report expired Facebook tokens and missing page permissions or roles with their own error codes instead of a generic Facebook API error.
+
 ## 1.14.0
 
 ### Minor Changes
