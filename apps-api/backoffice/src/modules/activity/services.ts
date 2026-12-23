@@ -7,6 +7,7 @@ import {
   GetActivityEventResponse,
   GetActivityFiltersResponse,
   GetActivityJourneyResponse,
+  GetActivityStatusResponse,
   GetMyActivitiesResponse,
   ListActivityEventsQuery,
   ListActivityEventsResponse,
@@ -25,6 +26,11 @@ const notImplemented = () =>
 
 /** PPLE Act, read through the pple-platform. Contract only: the calls are not written yet. */
 export class ActivityService {
+  /** Never fails: anything that goes wrong is `enabled: false`. */
+  async getStatus(): Promise<GetActivityStatusResponse> {
+    return { enabled: false }
+  }
+
   async getMine(_userToken: string): Promise<Result<GetMyActivitiesResponse, ActivityError>> {
     return notImplemented()
   }
