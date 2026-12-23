@@ -32,12 +32,17 @@ import {
   ONLINE_PROVINCE,
   toEventFilters,
 } from '@app/utils/activity-screens'
+import { supportsLiquidGlass } from '@app/utils/liquid-glass'
 
 import { EventRow, EventRowSkeleton } from './event-row'
 import { FilterChip } from './filter-chip'
 import { OptionSheet, ProvinceSheet } from './filter-sheets'
 import { LoadError } from './load-error'
 import { useActivityLinks } from './use-activity-links'
+
+// The glass search field ends where the native bar does, with no room of its own
+// below. With the chips' 4pt this makes 12pt, as much as under them.
+const FILTERS_TOP_GAP = supportsLiquidGlass ? 8 : 0
 
 /** ทุกกิจกรรม: everything coming up, by day, with search and filters. */
 export function AllEventsPage({
@@ -118,7 +123,7 @@ export function AllEventsPage({
       </SearchHeader>
       <View
         className="border-b border-base-outline-default pb-2"
-        style={{ paddingTop: headerInset }}
+        style={{ paddingTop: headerInset + FILTERS_TOP_GAP }}
       >
         <ScrollView
           horizontal
@@ -176,13 +181,16 @@ export function AllEventsPage({
               accessible
               accessibilityRole="header"
               accessibilityLabel={`${item.label} ${item.dateLabel}`}
-              className="flex flex-row flex-wrap items-baseline gap-2 pt-4"
+              // Closer to its own events, which start 12pt lower, than to the day before.
+              className="-mb-1 pt-5"
             >
+              {/* One text: two side by side do not share a baseline on iOS. */}
               <Text className="text-base font-heading-semibold text-base-text-high">
                 {item.label}
-              </Text>
-              <Text className="text-xs font-heading-semibold text-base-text-medium">
-                {item.dateLabel}
+                {'  '}
+                <Text className="text-xs font-heading-semibold text-base-text-medium">
+                  {item.dateLabel}
+                </Text>
               </Text>
             </View>
           ) : (
