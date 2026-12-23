@@ -14,6 +14,8 @@ const service = vi.hoisted(() => ({
   getStatus: vi.fn(),
 }))
 
+const authGuard = vi.hoisted(() => ({ getAdVisibleRoles: vi.fn() }))
+
 vi.mock('./services', async () => {
   const { default: Elysia } = await import('elysia')
   return {
@@ -27,6 +29,7 @@ vi.mock('../../plugins/auth-guard', async () => {
   const signedIn = { resolve: () => ({ user: { accessToken: 'token' } }) }
   return {
     AuthGuardPlugin: new Elysia()
+      .decorate('authGuard', authGuard)
       .macro({ requiredLocalUser: signedIn, fetchLocalUser: signedIn })
       .as('scoped'),
   }
@@ -66,6 +69,21 @@ describe('ActivityController', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ enabled: true })
+    expect(service.getStatus).toHaveBeenLastCalledWith(undefined)
+  })
+
+  test('/status reads the roles of the caller, and is never kept on the way', async () => {
+    service.getStatus.mockImplementation(async (readRoles) => {
+      await readRoles()
+      return { enabled: false }
+    })
+
+    const response = await send('/status', { headers: { authorization: 'Bearer token' } })
+
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(authGuard.getAdVisibleRoles).toHaveBeenCalledWith(
+      expect.objectContaining({ authorization: 'Bearer token' })
+    )
   })
 
   test('browsing answers are the same for everyone', async () => {

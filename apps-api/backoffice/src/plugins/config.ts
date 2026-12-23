@@ -262,6 +262,12 @@ export const envSchema = t.Object({
     )
     .Decode((value) => value === 'true')
     .Encode((value) => (value ? 'true' : 'false')),
+  PPLE_ACTIVITY_PREVIEW_ROLES: t.Optional(
+    t.String({
+      description:
+        'Comma-separated AD roles or extra roles, without the `pple-ad:` prefix (`platform:admin`), whose holders see the PPLE Act screens while PPLE Act still answers `production: false`. Safe in production. Everyone else is unaffected, but each signed-in `/activities/status` then asks the SSO for the caller’s roles, so unset it once PPLE Act is on.',
+    })
+  ),
   PPLE_SERVICES_BASE_URL: t.String({
     default: 'https://services.ppleth.ai',
     description: "The pple-platform's services address",

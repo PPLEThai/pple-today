@@ -56,6 +56,7 @@ import {
 } from './models'
 import { ACT_MY_ACTIVITIES, PlatformCall, PlatformClient, PlatformFailure } from './platform-client'
 
+import { AD_ROLE_PREFIX } from '../../constants/roles'
 import { ConfigServicePlugin } from '../../plugins/config'
 import { ElysiaLoggerPlugin } from '../../plugins/log'
 
@@ -79,6 +80,17 @@ const delegated = () =>
     message: 'Not available while acting for someone else',
   })
 
+/** The caller's `pple-ad:`-prefixed roles, as `AuthGuard.getAdVisibleRoles` reads them. */
+export type ReadRoles = () => Promise<Result<string[], unknown>>
+
+/** `platform:admin, hq` as the visible roles they are compared with. */
+export const parsePreviewRoles = (value: string | undefined): string[] =>
+  (value ?? '')
+    .split(',')
+    .map((role) => role.trim())
+    .filter((role) => role !== '')
+    .map((role) => (role.startsWith(AD_ROLE_PREFIX) ? role : `${AD_ROLE_PREFIX}${role}`))
+
 /** The most Act gives in one list. */
 const LIST_LIMIT = { limit: '50' }
 
@@ -99,7 +111,12 @@ export class ActivityService {
   constructor(
     private readonly platform: PlatformClient,
     private readonly logger: Pick<ElysiaLoggerInstance, 'warn'>,
-    private readonly options: { preview?: boolean; now?: () => number } = {}
+    private readonly options: {
+      preview?: boolean
+      /** `pple-ad:`-prefixed roles that see the PPLE Act screens before everyone else. */
+      previewRoles?: string[]
+      now?: () => number
+    } = {}
   ) {
     const now = () => this.now()
     this.production = new CachedRead(() => readProduction(platform, logger), now)
@@ -124,22 +141,40 @@ export class ActivityService {
 
   /**
    * Whether the app shows the PPLE Act screens: Act says it is the real source
-   * (`production` in the Dataset's `status`), or this is a preview. Never fails:
-   * anything that goes wrong is `enabled: false`.
+   * (`production` in the Dataset's `status`), this is a preview, or the caller
+   * holds a preview role. Never fails: anything that goes wrong is
+   * `enabled: false`.
+   *
+   * `readRoles` gives the caller's visible roles; leave it out for a signed-out
+   * caller. It costs a request to the SSO, so it is asked only while the answer
+   * depends on it.
    */
-  async getStatus(): Promise<GetActivityStatusResponse> {
+  async getStatus(readRoles?: ReadRoles): Promise<GetActivityStatusResponse> {
     if (!this.platform.configured) return { enabled: false }
     if (this.options.preview) return { enabled: true }
 
+    return { enabled: (await this.isProduction()) || (await this.isPreviewer(readRoles)) }
+  }
+
+  private async isProduction(): Promise<boolean> {
     try {
-      return { enabled: (await this.production.get()).unwrapOr(false) }
+      return (await this.production.get()).unwrapOr(false)
     } catch (error) {
       this.logger.warn({
         message: 'Could not tell whether PPLE Act is on',
         error: error instanceof Error ? error.name : 'unknown',
       })
-      return { enabled: false }
+      return false
     }
+  }
+
+  private async isPreviewer(readRoles?: ReadRoles): Promise<boolean> {
+    const previewRoles = this.options.previewRoles ?? []
+    if (!readRoles || previewRoles.length === 0) return false
+
+    // An expired sign-in lands here too, so a failure is not worth a log line.
+    const roles = (await readRoles()).unwrapOr<string[]>([])
+    return roles.some((role) => previewRoles.includes(role))
   }
 
   private source(path: string): AnswerSource {
@@ -385,6 +420,9 @@ export const ActivityServicePlugin = new Elysia({ name: 'ActivityServicePlugin' 
         loggerService
       ),
       loggerService,
-      { preview: configService.get('PPLE_ACTIVITY_PREVIEW') }
+      {
+        preview: configService.get('PPLE_ACTIVITY_PREVIEW'),
+        previewRoles: parsePreviewRoles(configService.get('PPLE_ACTIVITY_PREVIEW_ROLES')),
+      }
     ),
   }))
