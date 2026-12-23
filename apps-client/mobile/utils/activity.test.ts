@@ -20,6 +20,7 @@ import {
   getTicketCardState,
   groupEventsByDay,
   isEventDay,
+  mineOnDay,
   relativeDayLabel,
   resolveActivityEnabled,
   todoTitle,
@@ -241,6 +242,34 @@ describe('eventActionButton', () => {
     ['delegated', 'ขณะปฏิบัติงานแทนผู้อื่น ลงทะเบียนให้ตัวเองไม่ได้', 'none', false],
   ] as const)('%s', (action, label, intent, enabled) => {
     expect(eventActionButton(action)).toMatchObject({ label, intent, enabled })
+  })
+})
+
+describe('mineOnDay', () => {
+  const saturday = registration({
+    event: event({ id: 1, startDate: '2026-11-14', endDate: '2026-11-14' }),
+    daysUntil: 0,
+  })
+  const sunday = registration({ event: event({ id: 2 }), daysUntil: 1 })
+  const mine = { today: '2026-11-14', next: saturday, registered: [saturday, sunday] }
+
+  it('leaves an answer from today as it is', () => {
+    expect(mineOnDay(mine, '2026-11-14')).toBe(mine)
+    // A phone whose clock is behind does not override the server.
+    expect(mineOnDay(mine, '2026-11-13')).toBe(mine)
+  })
+
+  it('counts the days again and moves on from an event that has ended', () => {
+    const next = { ...sunday, daysUntil: 0 }
+    expect(mineOnDay(mine, '2026-11-15')).toEqual({ today: '2026-11-15', next, registered: [next] })
+  })
+
+  it('turns tomorrow’s ticket into today’s', () => {
+    expect(mineOnDay({ ...mine, next: sunday }, '2026-11-15').next?.daysUntil).toBe(0)
+  })
+
+  it('has no next once everything is over', () => {
+    expect(mineOnDay(mine, '2026-11-16')).toMatchObject({ next: null, registered: [] })
   })
 })
 

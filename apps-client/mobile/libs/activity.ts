@@ -7,7 +7,7 @@
  * hooks sends a request.
  */
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { AppState } from 'react-native'
 
 import { toast } from '@pple-today/ui/toast'
@@ -26,7 +26,13 @@ import type {
   ActivityRegistration,
   ListActivityEventsResponse,
 } from '@api/backoffice/app'
-import { getTicketCardState, resolveActivityEnabled, TicketCardState } from '@app/utils/activity'
+import {
+  bangkokToday,
+  getTicketCardState,
+  mineOnDay,
+  resolveActivityEnabled,
+  TicketCardState,
+} from '@app/utils/activity'
 
 import {
   ActivityEventFilters,
@@ -60,7 +66,6 @@ const STATUS_STALE_TIME_MS = 5 * 60 * 1000
  * nothing.
  */
 export function useActivityEnabled(): boolean {
-  const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: STATUS_QUERY_KEY,
     queryFn: async () => {
@@ -72,17 +77,22 @@ export function useActivityEnabled(): boolean {
     retry,
   })
 
-  // react-query does not see the app come back to the foreground by itself.
+  useRefetchInForeground(STATUS_QUERY_KEY)
+
+  return resolveActivityEnabled(query.data, getRememberedActivityEnabled())
+}
+
+/** react-query does not see the app come back to the foreground by itself. */
+function useRefetchInForeground(queryKey: readonly unknown[]) {
+  const queryClient = useQueryClient()
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return
-      // Every user of this hook hears it; the first one's request is enough.
-      void queryClient.refetchQueries({ queryKey: STATUS_QUERY_KEY }, { cancelRefetch: false })
+      // Every user of the query hears it; the first one's request is enough.
+      void queryClient.refetchQueries({ queryKey, type: 'active' }, { cancelRefetch: false })
     })
     return () => subscription.remove()
-  }, [queryClient])
-
-  return resolveActivityEnabled(query.data, getRememberedActivityEnabled())
+  }, [queryClient, queryKey])
 }
 
 /** Who personal answers belong to; `null` signed out. */
@@ -120,11 +130,13 @@ function retry(failureCount: number, error: unknown): boolean {
 
 /**
  * `GET /activities/me`. Signed in only: signed out it stays disabled with no
- * data. Each answer is also kept on the phone for the ticket.
+ * data. Each answer is also kept on the phone for the ticket. Asked again on return
+ * to the foreground: the event day may have come, or a door checked them in.
  */
 export function useMyActivities() {
   const switchedOn = useActivityEnabled()
   const owner = useActivityOwner()
+  useRefetchInForeground(activityKeys.mineAll)
   return useQuery({
     queryKey: activityKeys.mine(owner),
     queryFn: () =>
@@ -157,7 +169,9 @@ export function useActivityTickets(): ActivityTickets {
   const switchedOn = useActivityEnabled()
   const owner = useActivityOwner()
   const query = useMyActivities()
-  const mine = switchedOn ? query.data : undefined
+  const answer = switchedOn ? query.data : undefined
+  const today = bangkokToday()
+  const mine = useMemo(() => answer && mineOnDay(answer, today), [answer, today])
   const { registrations, fromPhone } = useTicketRegistrations(
     switchedOn ? owner : null,
     mine?.registered

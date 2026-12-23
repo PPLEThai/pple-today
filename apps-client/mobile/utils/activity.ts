@@ -333,6 +333,29 @@ export type TicketCardInput = Pick<
   'next' | 'registered' | 'todos' | 'delegated'
 >
 
+/**
+ * `/me` as it reads on `today`. The app can stay in memory past midnight, when
+ * the answer it holds still counts from the day it was asked: days are counted
+ * again and events that have ended are dropped.
+ */
+export function mineOnDay<T extends Pick<GetMyActivitiesResponse, 'today' | 'next' | 'registered'>>(
+  mine: T,
+  today: string
+): T {
+  if (today <= mine.today) return mine
+  const onDay = (entry: ActivityRegistration) => ({
+    ...entry,
+    daysUntil: daysUntilEvent(entry.event, today),
+  })
+  const isOver = (entry: ActivityRegistration) => entry.event.endDate < today
+  const registered = mine.registered.filter((entry) => !isOver(entry)).map(onDay)
+  const next =
+    mine.next && isOver(mine.next)
+      ? (registered.find((entry) => entry.status === 'registered') ?? null)
+      : mine.next && onDay(mine.next)
+  return { ...mine, today, next, registered }
+}
+
 const soonest = (registrations: ActivityRegistration[]) =>
   [...registrations].sort((a, b) => a.event.startDate.localeCompare(b.event.startDate))[0]
 
