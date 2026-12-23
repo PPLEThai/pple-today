@@ -31,7 +31,7 @@ export function notOver<T extends Pick<ActivityEvent, 'endDate'>>(events: T[], t
 }
 
 // ---------------------------------------------------------------------------
-// งานที่คุณดูแล
+// กิจกรรมที่คุณดูแล
 // ---------------------------------------------------------------------------
 
 export interface TeamSectionContent {

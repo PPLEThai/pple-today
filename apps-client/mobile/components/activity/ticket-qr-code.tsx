@@ -15,7 +15,7 @@ export function TicketQrCode({ value, maxSize }: { value: string; maxSize: numbe
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="QR ตั๋วเข้างาน สำหรับแสดงที่จุดเช็คอิน"
+      accessibilityLabel="QR ตั๋วเข้ากิจกรรม สำหรับแสดงที่จุดเช็คอิน"
       accessibilityIgnoresInvertColors
     >
       <Svg width={size} height={size} viewBox={`0 0 ${modules} ${modules}`}>

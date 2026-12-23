@@ -38,7 +38,7 @@ export interface TicketCardProps {
   onOpenVote?: (registration: ActivityRegistration) => void
   /** เข้าสู่ระบบ, signed out. */
   onSignIn?: () => void
-  /** Only the one line when nothing is registered, as under งานที่คุณดูแล. */
+  /** Only the one line when nothing is registered, as under กิจกรรมที่คุณดูแล. */
   compactEmpty?: boolean
   /** The colour behind the card, for the ticket's notches. */
   notchClassName?: string
@@ -67,7 +67,7 @@ export function TicketCard({ state, ...props }: TicketCardProps) {
     return (
       <EmptyCard
         title="ยังไม่ได้ลงทะเบียนกิจกรรมใด"
-        description={props.compactEmpty ? undefined : 'ลงทะเบียนแล้ว ตั๋วเข้างานจะขึ้นที่นี่'}
+        description={props.compactEmpty ? undefined : 'ลงทะเบียนแล้ว ตั๋วเข้ากิจกรรมจะขึ้นที่นี่'}
         className={cn(props.compactEmpty && 'py-3.5', props.className)}
       />
     )

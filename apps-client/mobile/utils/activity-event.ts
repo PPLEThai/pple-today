@@ -329,6 +329,6 @@ export function noTicketMessage(
   }
   return {
     title: 'ยังไม่มีตั๋วของกิจกรรมนี้',
-    description: 'ลงทะเบียนแล้ว ตั๋วเข้างานจะขึ้นที่นี่',
+    description: 'ลงทะเบียนแล้ว ตั๋วเข้ากิจกรรมจะขึ้นที่นี่',
   }
 }

@@ -23,13 +23,13 @@ export interface TeamSectionProps {
   onCheckin: (eventId: number) => void
 }
 
-/** งานที่คุณดูแล, for those who run events. */
+/** กิจกรรมที่คุณดูแล, for those who run events. */
 export function TeamSection({ team, onManage, onCheckin }: TeamSectionProps) {
   const [showsAll, setShowsAll] = useState(false)
   const { featured, rows } = team
   return (
     <View className="flex flex-col gap-3">
-      <SectionHeading icon={UserCogIcon} title="งานที่คุณดูแล" />
+      <SectionHeading icon={UserCogIcon} title="กิจกรรมที่คุณดูแล" />
       {featured && <FeaturedCard entry={featured} onManage={onManage} onCheckin={onCheckin} />}
       {(showsAll ? rows : rows.slice(0, ROWS)).map((entry) => (
         <Pressable
@@ -57,7 +57,7 @@ export function TeamSection({ team, onManage, onCheckin }: TeamSectionProps) {
           className="h-auto min-h-11 border border-base-outline-default bg-base-bg-white"
           onPress={() => setShowsAll(true)}
         >
-          <Text>ดูงานทั้งหมด ({rows.length + (featured ? 1 : 0)})</Text>
+          <Text>ดูกิจกรรมที่คุณดูแลทั้งหมด ({rows.length + (featured ? 1 : 0)})</Text>
         </Button>
       )}
     </View>

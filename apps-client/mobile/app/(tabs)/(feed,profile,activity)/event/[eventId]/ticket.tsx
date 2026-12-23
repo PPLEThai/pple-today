@@ -116,7 +116,7 @@ function TicketScreen() {
           <Icon icon={XIcon} size={22} className="text-base-primary-default" />
         </Pressable>
         <H1 className="flex-1 text-center text-lg font-heading-semibold text-base-text-invert">
-          ตั๋วเข้างาน
+          ตั๋วเข้ากิจกรรม
         </H1>
         <View className="size-11" />
       </View>

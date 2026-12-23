@@ -43,15 +43,15 @@ mobile ── /activities/* ──> apps-api/backoffice ── Bridge Key ──
 - The old `/events` routes keep reading the old ACT site for app versions
   already in stores. Do not change them. They go when those versions do.
 
-| Route                              | From                                                       |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `GET /activities/status`           | `production` in the Dataset's singleton `status`           |
-| `GET /activities/me`               | `/registered?limit=50`, `/home`, `/saved?limit=50`, and `/team?limit=50` for those who run events         |
-| `GET /activities/events`           | Dataset `upcoming`, filtered and paged here                |
-| `GET /activities/filters`          | Datasets `provinces` and `upcoming`                        |
-| `GET /activities/events/:id`       | `/events/:id`; signed out, or when that fails, the Dataset |
-| `PUT /activities/events/:id/saved` | `/saved/:id`                                               |
-| `GET /activities/journey`          | `/journey`                                                 |
+| Route                              | From                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /activities/status`           | `production` in the Dataset's singleton `status`                                                  |
+| `GET /activities/me`               | `/registered?limit=50`, `/home`, `/saved?limit=50`, and `/team?limit=50` for those who run events |
+| `GET /activities/events`           | Dataset `upcoming`, filtered and paged here                                                       |
+| `GET /activities/filters`          | Datasets `provinces` and `upcoming`                                                               |
+| `GET /activities/events/:id`       | `/events/:id`; signed out, or when that fails, the Dataset                                        |
+| `PUT /activities/events/:id/saved` | `/saved/:id`                                                                                      |
+| `GET /activities/journey`          | `/journey`                                                                                        |
 
 Rules:
 
@@ -64,16 +64,16 @@ Rules:
 
 ## Screens (mobile)
 
-| #        | Screen                                                                                                      | Route                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 1, 2, 10 | กิจกรรม tab: งานที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมเปิดรับ → ประกาศ → แบบสอบถาม | `/activity`                                                            |
-| 3, 4     | All events, by day, with search, province sheet, day and type filters                                       | `/recent-activities` (kept: notifications link to it)                  |
-| –        | Saved events; all registered events                                                                         | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
-| 5        | Event page                                                                                                  | `/event/[eventId]`                                                     |
-| 6        | Act inside the app                                                                                          | `/act?path=…`                                                          |
-| 7        | Ticket                                                                                                      | `/event/[eventId]/ticket`                                              |
-| 8        | หน้าแรก on the event day, in อิเวนต์ตอนนี้                                                                  | `/`                                                                    |
-| 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                 | `/profile`                                                             |
+| #        | Screen                                                                                                          | Route                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1, 2, 10 | กิจกรรม tab: กิจกรรมที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมเปิดรับ → ประกาศ → แบบสอบถาม | `/activity`                                                            |
+| 3, 4     | All events, by day, with search, province sheet, day and type filters                                           | `/recent-activities` (kept: notifications link to it)                  |
+| –        | Saved events; all registered events                                                                             | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
+| 5        | Event page                                                                                                      | `/event/[eventId]`                                                     |
+| 6        | Act inside the app                                                                                              | `/act?path=…`                                                          |
+| 7        | Ticket                                                                                                          | `/event/[eventId]/ticket`                                              |
+| 8        | หน้าแรก on the event day, in อิเวนต์ตอนนี้                                                                      | `/`                                                                    |
+| 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                     | `/profile`                                                             |
 
 Behaviour:
 
