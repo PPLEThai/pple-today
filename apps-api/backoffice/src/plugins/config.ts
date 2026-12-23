@@ -246,6 +246,17 @@ export const envSchema = t.Object({
         "Signing secret of PPLE Today's Bridge on the pple-platform (ADR-0063). Every request to /.pple/* must carry the platform's v2 signature made with it; when unset, every such request is answered 401.",
     })
   ),
+  PPLE_BRIDGE_KEY: t.Optional(
+    t.String({
+      description:
+        "PPLE Today's Bridge Key on the pple-platform. Used to call the platform's Services and Datasets (PPLE Act's `act/events` and `act/my-activities`). When unset, every /activities route answers 503 ACTIVITY_UNAVAILABLE.",
+    })
+  ),
+  PPLE_SERVICES_BASE_URL: t.String({
+    default: 'https://services.ppleth.ai',
+    description: "The pple-platform's services address",
+    format: 'uri',
+  }),
   NOTIFICATION_CALLBACK_SWEEP_TOKEN: t.Optional(
     t.String({
       description:

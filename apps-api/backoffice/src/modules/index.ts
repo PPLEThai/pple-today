@@ -1,5 +1,6 @@
 import Elysia from 'elysia'
 
+import { ActivityController } from './activity'
 import { AddressController } from './address'
 import { AnnouncementsController } from './announcements'
 import { AuthController } from './auth'
@@ -37,5 +38,6 @@ export const ApplicationController = new Elysia()
   .use(FileServerController)
   .use(SearchController)
   .use(EventsController)
+  .use(ActivityController)
   .use(MiniAppController)
   .use(PlatformController)
