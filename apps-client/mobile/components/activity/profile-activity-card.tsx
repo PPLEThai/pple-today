@@ -69,7 +69,7 @@ function Card() {
           subtitle={
             activities.delegated ? 'ของคนที่คุณปฏิบัติงานแทน' : (attended?.lastAttended ?? null)
           }
-          onPress={() => router.push('/my-activities')}
+          onPress={() => router.push({ pathname: '/my-activities', params: { from: 'profile' } })}
         />
         {!activities.delegated && (
           <Row

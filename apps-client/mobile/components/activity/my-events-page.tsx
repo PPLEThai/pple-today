@@ -25,7 +25,7 @@ import { TicketCard } from './ticket-card'
 import { useActivityLinks } from './use-activity-links'
 
 /** The person's history, then every registration. */
-export function MyEventsPage() {
+export function MyEventsPage({ title }: { title: string }) {
   const headerGlass = useHeaderGlass()
   const links = useActivityLinks()
   const signedIn = useActivityOwner() !== null
@@ -80,7 +80,7 @@ export function MyEventsPage() {
 
   return (
     <View className="flex-1 bg-base-bg-default">
-      <ActivityBackHeader title="กิจกรรมของฉัน" glass={headerGlass.glass} />
+      <ActivityBackHeader title={title} glass={headerGlass.glass} />
       <ScrollView
         {...headerGlass.scrollProps}
         className="flex-1"
