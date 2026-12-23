@@ -75,7 +75,8 @@ export function TicketCard({ state, ...props }: TicketCardProps) {
   return <RegistrationCard state={state} {...props} />
 }
 
-function EmptyCard({
+/** The dashed card for when there is nothing to show, or nobody signed in. */
+export function EmptyCard({
   title,
   description,
   className,
@@ -112,7 +113,7 @@ const PILL_TONES = {
   neutral: ['bg-base-secondary-extra-light', 'text-base-secondary-default'],
 }
 
-function Pill({ tone, label }: { tone: keyof typeof PILL_TONES; label: string }) {
+export function Pill({ tone, label }: { tone: keyof typeof PILL_TONES; label: string }) {
   const [background, text] = PILL_TONES[tone]
   return (
     <View className={cn('self-start rounded-full px-2.5 py-px', background)}>

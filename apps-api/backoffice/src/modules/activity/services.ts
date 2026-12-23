@@ -17,6 +17,7 @@ import {
   ActSaved,
   ActSavedChange,
   ActSavedItem,
+  ActTeam,
   ActTeamEvent,
   ActTodo,
   ActUpcomingEvent,
@@ -177,7 +178,12 @@ export class ActivityService {
     ])
     if (home.isErr()) return unavailable()
 
-    const { today, province, next, todos, team } = home.value
+    const { today, province, next, todos } = home.value
+    // `/home` has only the first few. Most people run none: ask them nothing more.
+    const team =
+      home.value.team.length === 0
+        ? null
+        : await this.askAct(ActTeam, { path: '/team', query: LIST_LIMIT }, userToken)
     const source = this.source('/home')
     // `/home` carries a shorter copy of both lists, which stands in for a failed one.
     const nextRegistration = next === null ? null : readAnswer(ActRegistration, next, source)
@@ -190,7 +196,10 @@ export class ActivityService {
         ? this.registrations(registered.value.registered, '/registered')
         : this.registrations(home.value.registered, '/home'),
       todos: toTodos(readEach(ActTodo, todos, source)),
-      team: readEach(ActTeamEvent, team, source).map(toTeamEvent),
+      team: (team?.isOk()
+        ? readEach(ActTeamEvent, team.value.team, this.source('/team'))
+        : readEach(ActTeamEvent, home.value.team, source)
+      ).map(toTeamEvent),
       province: province ?? null,
       saved: (saved.isOk()
         ? readEach(ActSavedItem, saved.value.saved, this.source('/saved'))

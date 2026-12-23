@@ -192,6 +192,7 @@ export const allRoutes = (): Record<string, Route> => ({
   'GET /act/my-activities/home': () => json(home),
   'GET /act/my-activities/registered': () => json({ registered: [ticketed, waitlisted] }),
   'GET /act/my-activities/saved': () => json({ saved: [savedItem] }),
+  'GET /act/my-activities/team': () => json({ team: home.team }),
   'GET /act/my-activities/journey': () => json(journey),
   [`GET /act/my-activities/events/${meeting.id}`]: () => json(eventPage),
 })

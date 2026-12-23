@@ -92,17 +92,19 @@ describe('countFilters', () => {
 
   test('lists every province with its count, ออนไลน์ last', () => {
     expect(countFilters(events, provinces).provinces).toEqual([
-      { name: 'กรุงเทพมหานคร', online: false, count: 0 },
-      { name: 'เชียงใหม่', online: false, count: 2 },
-      { name: 'ออนไลน์', online: true, count: 1 },
+      { name: 'กรุงเทพมหานคร', online: false, count: 0, openCount: 0 },
+      expect.objectContaining({ name: 'เชียงใหม่', count: 2 }),
+      expect.objectContaining({ name: 'ออนไลน์', online: true, count: 1 }),
     ])
   })
 
   test('counts what listing the same province or type returns', () => {
     const filters = countFilters(events, provinces)
     expect(filters.total).toBe(listEvents(events, {}).total)
-    for (const { name, count } of filters.provinces) {
+    expect(filters.openTotal).toBe(listEvents(events, { openOnly: true }).total)
+    for (const { name, count, openCount } of filters.provinces) {
       expect(listEvents(events, { province: name }).total).toBe(count)
+      expect(listEvents(events, { province: name, openOnly: true }).total).toBe(openCount)
     }
     for (const { key, count } of filters.eventTypes) {
       expect(listEvents(events, { eventType: key }).total).toBe(count)

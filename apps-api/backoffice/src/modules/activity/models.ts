@@ -112,11 +112,13 @@ export type ListActivityEventsResponse = Static<typeof ListActivityEventsRespons
 
 export const GetActivityFiltersResponse = t.Object({
   total: t.Number(),
+  openTotal: t.Number({ description: 'How many of them `openOnly` keeps' }),
   provinces: t.Array(
     t.Object({
       name: t.String(),
       online: t.Boolean(),
       count: t.Number(),
+      openCount: t.Number(),
     }),
     { description: 'All 77 provinces and ออนไลน์, with 0 where nothing is coming' }
   ),

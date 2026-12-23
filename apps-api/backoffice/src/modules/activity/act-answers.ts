@@ -104,6 +104,7 @@ export const ActHome = t.Object({
 })
 export const ActRegistered = t.Object({ registered: Items })
 export const ActSaved = t.Object({ saved: Items })
+export const ActTeam = t.Object({ team: Items })
 
 export const ActEventPage = t.Object({
   event: ActCard,

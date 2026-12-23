@@ -99,11 +99,18 @@ export function countFilters(
   upcoming: ActivityEvent[],
   provinces: { id: string; online: boolean }[]
 ): GetActivityFiltersResponse {
-  const inProvince = new Map<string, number>()
+  const inProvince = new Map<string, { count: number; openCount: number }>()
   const eventTypes = new Map<string, { key: string; label: string; count: number }>()
 
-  for (const { province, eventType, eventTypeLabel } of upcoming) {
-    if (province) inProvince.set(province, (inProvince.get(province) ?? 0) + 1)
+  for (const event of upcoming) {
+    const { province, eventType, eventTypeLabel } = event
+    if (province) {
+      const { count, openCount } = inProvince.get(province) ?? { count: 0, openCount: 0 }
+      inProvince.set(province, {
+        count: count + 1,
+        openCount: openCount + (takesNames(event) ? 1 : 0),
+      })
+    }
     if (!eventType) continue
     const type = eventTypes.get(eventType)
     if (type) type.count += 1
@@ -112,9 +119,16 @@ export function countFilters(
 
   return {
     total: upcoming.length,
+    openTotal: upcoming.filter(takesNames).length,
     // In Thai dictionary order, ออนไลน์ last: the Dataset's own order is by code point.
     provinces: provinces
-      .map(({ id, online }) => ({ name: id, online, count: inProvince.get(id) ?? 0 }))
+      .map(({ id, online }) => ({
+        name: id,
+        online,
+        count: 0,
+        openCount: 0,
+        ...inProvince.get(id),
+      }))
       .sort((a, b) => Number(a.online) - Number(b.online) || a.name.localeCompare(b.name, 'th')),
     eventTypes: Array.from(eventTypes.values()).sort(
       (a, b) => b.count - a.count || a.label.localeCompare(b.label, 'th')

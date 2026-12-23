@@ -80,6 +80,7 @@ const setup = (
 const HOME = 'GET /act/my-activities/home'
 const REGISTERED = 'GET /act/my-activities/registered'
 const SAVED = 'GET /act/my-activities/saved'
+const TEAM = 'GET /act/my-activities/team'
 const EVENT = `GET /act/my-activities/events/${meeting.id}`
 const STATUS = 'GET /act/events/status'
 const UPCOMING = 'GET /act/events/upcoming'
@@ -269,8 +270,10 @@ describe('getStatus', () => {
 })
 
 describe('getMine', () => {
-  test('puts the three answers together', async () => {
+  test('puts the answers together', async () => {
+    const [first] = home.team
     const { service, fetch } = setup({
+      [TEAM]: () => json({ team: [first, { ...first, event: training }] }),
       [HOME]: () =>
         json({
           ...home,
@@ -284,16 +287,31 @@ describe('getMine', () => {
     expect(mine.next?.event.id).toBe(meeting.id)
     expect(mine.registered.map((item) => item.event.id)).toEqual([meeting.id, training.id])
     expect(mine.todos.map((todo) => todo.kind)).toEqual(['vote', 'fill_form'])
+    expect(mine.team).toHaveLength(2)
     expect(mine.team[0]).toMatchObject({ role: 'owner', status: 'public', registered: 68 })
     expect(mine.saved.map((event) => event.id)).toEqual([online.id])
     expect(fetch.mock.calls.map(([url]) => String(url)).sort()).toEqual([
       'https://services.example/act/my-activities/home',
       'https://services.example/act/my-activities/registered?limit=50',
       'https://services.example/act/my-activities/saved?limit=50',
+      'https://services.example/act/my-activities/team?limit=50',
     ])
     for (const [, init] of fetch.mock.calls) {
       expect(init?.headers).toHaveProperty('x-pple-user-token', TOKEN)
     }
+  })
+
+  test('asks for the whole team list only of someone who runs events', async () => {
+    const { service, asked } = setup({ [HOME]: () => json({ ...home, team: [] }) })
+
+    expect((await service.getMine(TOKEN))._unsafeUnwrap().team).toEqual([])
+    expect(asked('/act/my-activities/team')).toBe(0)
+  })
+
+  test('uses /home’s first few when /team fails', async () => {
+    const { service } = setup({ [TEAM]: down })
+
+    expect((await service.getMine(TOKEN))._unsafeUnwrap().team).toHaveLength(1)
   })
 
   test('asks again every time', async () => {

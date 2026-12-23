@@ -46,7 +46,7 @@ mobile ── /activities/* ──> apps-api/backoffice ── Bridge Key ──
 | Route                              | From                                                       |
 | ---------------------------------- | ---------------------------------------------------------- |
 | `GET /activities/status`           | `production` in the Dataset's singleton `status`           |
-| `GET /activities/me`               | `/registered?limit=50`, `/home`, `/saved?limit=50`         |
+| `GET /activities/me`               | `/registered?limit=50`, `/home`, `/saved?limit=50`, and `/team?limit=50` for those who run events         |
 | `GET /activities/events`           | Dataset `upcoming`, filtered and paged here                |
 | `GET /activities/filters`          | Datasets `provinces` and `upcoming`                        |
 | `GET /activities/events/:id`       | `/events/:id`; signed out, or when that fails, the Dataset |

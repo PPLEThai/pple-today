@@ -155,7 +155,7 @@ export function useMyActivities() {
  * Today in Bangkok, read again on return to the foreground. State because React
  * Compiler keeps the first answer of a plain call for as long as the screen lives.
  */
-function useBangkokToday(): string {
+export function useBangkokToday(): string {
   const [today, setToday] = useState(() => bangkokToday())
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
