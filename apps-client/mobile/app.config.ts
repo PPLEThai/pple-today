@@ -55,6 +55,14 @@ export default {
       ...(miniAppDeepLink.android?.intentFilters
         ? { intentFilters: miniAppDeepLink.android.intentFilters }
         : {}),
+      // Added by the expo-calendar and expo-brightness plugins, which prebuild
+      // applies by itself. Events go in through the system's own screen, and
+      // only the app window's brightness changes: none of these is needed.
+      blockedPermissions: [
+        'android.permission.READ_CALENDAR',
+        'android.permission.WRITE_CALENDAR',
+        'android.permission.WRITE_SETTINGS',
+      ],
     },
     plugins: [
       'expo-font',
@@ -130,6 +138,15 @@ export default {
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission: 'Allow PPLE Today to use your location.',
+        },
+      ],
+      [
+        'expo-calendar',
+        {
+          // Never asked for: the add-event screen needs no permission. App Store
+          // Connect still rejects a build that links EventKit without it.
+          calendarPermission: 'PPLE Today adds the events you choose to your calendar.',
+          remindersPermission: false,
         },
       ],
       ['./plugins/withAndroidPlugin'],
