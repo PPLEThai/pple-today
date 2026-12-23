@@ -37,7 +37,6 @@ import { PermissionStatus, useTrackingPermissions } from 'expo-tracking-transpar
 import * as WebBrowser from 'expo-web-browser'
 import {
   ArrowLeftToLineIcon,
-  CalendarIcon,
   CircleArrowRightIcon,
   CircleUserRoundIcon,
   Clock3Icon,
@@ -50,7 +49,6 @@ import {
   PencilIcon,
   PlusIcon,
   ScrollTextIcon,
-  TicketIcon,
   TrashIcon,
   TriangleAlertIcon,
   TrophyIcon,
@@ -60,6 +58,7 @@ import {
 import { ApplicationApiSchema, GetUserRecentParticipationResponse } from '@api/backoffice/app'
 import FacebookIcon from '@app/assets/facebook-icon.svg'
 import PPLEIcon from '@app/assets/pple-icon.svg'
+import { ProfileActivityCard } from '@app/components/activity/profile-activity-card'
 import { AvatarPPLEFallback } from '@app/components/avatar-pple-fallback'
 import { ElectionStatusBadge } from '@app/components/election/election-card'
 import {
@@ -72,6 +71,7 @@ import { PartyInformationSection } from '@app/components/party-information'
 import { PollStatusBadge } from '@app/components/poll/poll-card'
 import { SafeAreaLayout } from '@app/components/safe-area-layout'
 import { environment } from '@app/env'
+import { useRefreshActivities } from '@app/libs/activity'
 import { logMiniAppOpen } from '@app/libs/analytics'
 import { reactQueryClient } from '@app/libs/api-client'
 import {
@@ -160,9 +160,12 @@ const Login = () => {
 const ProfileSetting = () => {
   const [refreshing, setRefreshing] = React.useState(false)
   const queryClient = useQueryClient()
+  const refreshActivities = useRefreshActivities()
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true)
     try {
+      // Not awaited: PPLE Act must not hold the rest of the profile's spinner.
+      void refreshActivities()
       queryClient.invalidateQueries({ queryKey: reactQueryClient.getQueryKey('/auth/me') })
       queryClient.invalidateQueries({
         queryKey: reactQueryClient.getQueryKey('/facebook/linked-page'),
@@ -177,7 +180,7 @@ const ProfileSetting = () => {
       console.error('Error refreshing feed:', error)
       setRefreshing(false)
     }
-  }, [queryClient])
+  }, [queryClient, refreshActivities])
 
   const collapsing = useCollapsingTitle()
   const ref = React.useRef<ScrollView>(null)
@@ -223,7 +226,7 @@ const ProfileSetting = () => {
           <FacebookPageSection />
           <FollowingSection />
           <ParticipationSection />
-          {/* <ActivitySection /> */}
+          <ProfileActivityCard />
           <PartyInformationSection className="py-1" />
           <SettingSection />
         </View>
@@ -1071,48 +1074,6 @@ export const Participation = ({
   }
 }
 
-export const ActivitySection = () => {
-  return (
-    <View className="flex flex-col gap-3 border border-base-outline-default rounded-xl py-3 px-4 bg-base-bg-white">
-      <View className="flex flex-row items-center justify-between pb-2 border-b border-base-outline-default">
-        <View className="flex flex-row gap-2 items-center">
-          <Icon icon={TicketIcon} className="text-base-primary-default" size={32} />
-          <H2 className="text-xl text-base-text-high font-heading-semibold">กิจกรรมของฉัน</H2>
-        </View>
-      </View>
-      <View className="flex flex-row items-center gap-1">
-        <View className="flex flex-row gap-3 items-center flex-1">
-          {/* TODO: image */}
-          <View className="rounded-lg size-12 bg-slate-500" />
-          <View className="flex flex-col gap-1 flex-1">
-            <Text className="text-sm text-base-text-high font-heading-semibold line-clamp-2">
-              Knowledge Center ครั้งที่ 1 – “เอาชีวิตรอดอย่างโปร ปฐมพยาบาล
-            </Text>
-            <View className="flex flex-row gap-1 items-center">
-              <Icon
-                icon={CalendarIcon}
-                className="text-base-primary-default"
-                strokeWidth={1.5}
-                size={12}
-              />
-              <Text className="text-xs text-base-primary-default font-heading-regular">
-                อ, 20 พ.ค. - 22 พ.ค. 68
-              </Text>
-            </View>
-          </View>
-        </View>
-        <Button variant="ghost" size="icon">
-          <Icon
-            icon={CircleArrowRightIcon}
-            className="text-base-text-high"
-            size={24}
-            strokeWidth={1}
-          />
-        </Button>
-      </View>
-    </View>
-  )
-}
 const SettingSection = () => {
   const discoveryQuery = useDiscoveryQuery()
   const session = useSession()
