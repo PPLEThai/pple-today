@@ -306,7 +306,7 @@ const ProfileSection = () => {
           router.push('/edit/edit-profile')
         }}
       >
-        <Icon icon={PencilIcon} strokeWidth={1} size={20} />
+        <Icon icon={PencilIcon} size={20} />
       </Button>
     </View>
   )
@@ -831,7 +831,7 @@ function UnlinkFacebookPageDialog() {
           aria-label="ลบเพจ"
           onPress={() => setUnlinkDialogOpen(true)}
         >
-          <Icon icon={TrashIcon} className="size-5 text-system-danger-default" strokeWidth={1} />
+          <Icon icon={TrashIcon} className="size-5 text-system-danger-default" />
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -898,17 +898,12 @@ const FollowingSection = () => {
             router.push('/follow')
           }}
         >
-          <Icon icon={PencilIcon} strokeWidth={1} size={20} className="text-base-text-high" />
+          <Icon icon={PencilIcon} size={20} className="text-base-text-high" />
         </Button>
       </View>
       <View className="flex flex-row items-center justify-between px-1">
         <View className="flex flex-row gap-2 items-center">
-          <Icon
-            icon={MessageSquareHeartIcon}
-            className="text-base-primary-default"
-            size={24}
-            strokeWidth={1}
-          />
+          <Icon icon={MessageSquareHeartIcon} className="text-base-primary-default" size={24} />
           <Text className="text-base text-base-text-high font-heading-semibold">หัวข้อ</Text>
         </View>
         <Text className="text-base text-base-text-high font-heading-regular">
@@ -924,12 +919,7 @@ const FollowingSection = () => {
       </View>
       <View className="flex flex-row items-center justify-between px-1">
         <View className="flex flex-row gap-2 items-center">
-          <Icon
-            icon={CircleUserRoundIcon}
-            className="text-base-primary-default"
-            size={24}
-            strokeWidth={1}
-          />
+          <Icon icon={CircleUserRoundIcon} className="text-base-primary-default" size={24} />
           <Text className="text-base text-base-text-high font-heading-semibold">ผู้คน</Text>
         </View>
         <Text className="text-base text-base-text-high font-heading-regular">
@@ -1022,12 +1012,7 @@ export const Participation = ({
             </View>
           </View>
           <View className="p-2">
-            <Icon
-              icon={CircleArrowRightIcon}
-              className="text-base-text-high"
-              size={24}
-              strokeWidth={1}
-            />
+            <Icon icon={CircleArrowRightIcon} className="text-base-text-high" size={24} />
           </View>
         </Pressable>
       )
@@ -1060,12 +1045,7 @@ export const Participation = ({
             </View>
           </View>
           <View className="p-2">
-            <Icon
-              icon={CircleArrowRightIcon}
-              className="text-base-text-high"
-              size={24}
-              strokeWidth={1}
-            />
+            <Icon icon={CircleArrowRightIcon} className="text-base-text-high" size={24} />
           </View>
         </Pressable>
       )
@@ -1083,7 +1063,7 @@ const SettingSection = () => {
     <View className="flex flex-col gap-2">
       <H2 className="text-base text-base-text-high font-heading-semibold">ตั้งค่า</H2>
       {/* <SettingItem>
-        <Icon icon={BellIcon} className="text-base-primary-default" strokeWidth={1} size={24} />
+        <Icon icon={BellIcon} className="text-base-primary-default" size={24} />
         <Text className="text-base text-base-text-high font-heading-regular">การแจ้งเตือน</Text>
       </SettingItem> */}
       {/* TODO: dismiss button inside webview */}
@@ -1092,12 +1072,7 @@ const SettingSection = () => {
           WebBrowser.openBrowserAsync(environment.EXPO_PUBLIC_OIDC_BASE_URL + '/privacy-policy')
         }
       >
-        <Icon
-          icon={ScrollTextIcon}
-          className="text-base-primary-default"
-          strokeWidth={1}
-          size={24}
-        />
+        <Icon icon={ScrollTextIcon} className="text-base-primary-default" size={24} />
         <Text className="text-base text-base-text-high font-heading-regular">
           ข้อกำหนดและเงื่อนไข
         </Text>
@@ -1108,12 +1083,7 @@ const SettingSection = () => {
         }
         disabled={!session || !discoveryQuery.data || logoutMutation.isPending}
       >
-        <Icon
-          icon={ArrowLeftToLineIcon}
-          className="text-base-primary-default"
-          strokeWidth={1}
-          size={24}
-        />
+        <Icon icon={ArrowLeftToLineIcon} className="text-base-primary-default" size={24} />
         <Text className="text-base text-base-text-high font-heading-regular">ออกจากระบบ</Text>
       </SettingItem>
       <Text className="text-center text-xs text-base-text-medium">v.{packageJson.version}</Text>

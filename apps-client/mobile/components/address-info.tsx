@@ -39,7 +39,6 @@ export function UserAddressInfoSection(props: UserInfoAddressSectionProps) {
             icon={ContactRoundIcon}
             size={24}
             className="text-base-text-invert"
-            strokeWidth={1}
           />
         </View>
         <Text className="text-sm text-base-text-high font-heading-medium">

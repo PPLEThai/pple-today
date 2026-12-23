@@ -51,12 +51,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
               <Text className="text-base font-heading-semibold w-full">บุคลากรของพรรค</Text>
             </View>
             <View className="flex-1 justify-end items-end">
-              <Icon
-                icon={CircleChevronRightIcon}
-                size={28}
-                strokeWidth={1}
-                className="text-foreground"
-              />
+              <Icon icon={CircleChevronRightIcon} size={28} className="text-foreground" />
             </View>
           </InfoItem>
           <InfoItem
@@ -69,12 +64,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
               <Text className="text-base font-heading-semibold w-full">เกี่ยวกับพรรคประชาชน</Text>
             </View>
             <View className="flex-1 justify-end items-end">
-              <Icon
-                icon={CircleChevronRightIcon}
-                size={28}
-                strokeWidth={1}
-                className="text-foreground"
-              />
+              <Icon icon={CircleChevronRightIcon} size={28} className="text-foreground" />
             </View>
           </InfoItem>
         </View>
@@ -87,12 +77,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
               <Text className="text-base font-heading-semibold w-full">ช่องทางการติดต่อ</Text>
             </View>
             <View className="flex-1 justify-end items-end">
-              <Icon
-                icon={CircleChevronRightIcon}
-                size={28}
-                strokeWidth={1}
-                className="text-foreground"
-              />
+              <Icon icon={CircleChevronRightIcon} size={28} className="text-foreground" />
             </View>
             <BottomSheetModal ref={bottomSheetModalRef} bottomInset={insets.bottom}>
               <BottomSheetView>
@@ -107,7 +92,6 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
                           <Icon
                             icon={LandmarkIcon}
                             size={16}
-                            strokeWidth={1}
                             className="text-base-primary-default"
                           />
                           <Text className="text-base-text-high font-body-medium">สำนักงานใหญ่</Text>
@@ -122,12 +106,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
                       </View>
                       <View className="gap-2">
                         <View className="flex flex-row justify-start items-center gap-1">
-                          <Icon
-                            icon={PhoneIcon}
-                            size={16}
-                            strokeWidth={1}
-                            className="text-base-primary-default"
-                          />
+                          <Icon icon={PhoneIcon} size={16} className="text-base-primary-default" />
                           <Text className="text-base-text-high font-body-medium">เบอร์โทร</Text>
                         </View>
                         <Text className="font-body-light items-baseline">
@@ -142,12 +121,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
                       </View>
                       <View className="gap-2">
                         <View className="flex flex-row justify-start items-center gap-1">
-                          <Icon
-                            icon={MailIcon}
-                            size={16}
-                            strokeWidth={1}
-                            className="text-base-primary-default"
-                          />
+                          <Icon icon={MailIcon} size={16} className="text-base-primary-default" />
                           <Text className="text-base-text-high font-body-medium">อีเมล</Text>
                         </View>
                         <View className="gap-0.5 mb-10">
@@ -178,12 +152,7 @@ export const PartyInformationSection = ({ className }: { className?: string }) =
               <Text className="text-base font-heading-semibold w-full">เว็บไซต์ทางการ</Text>
             </View>
             <View className="flex-1 justify-end items-end">
-              <Icon
-                icon={CircleChevronRightIcon}
-                size={28}
-                strokeWidth={1}
-                className="text-foreground"
-              />
+              <Icon icon={CircleChevronRightIcon} size={28} className="text-foreground" />
             </View>
           </InfoItem>
         </View>

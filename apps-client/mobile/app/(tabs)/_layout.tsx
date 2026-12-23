@@ -33,7 +33,11 @@ export default function BottomTabsLayout() {
 
 const GLASS_TABS: GlassTab[] = [
   { name: '(feed)', icon: { sf: { default: 'house', selected: 'house.fill' } } },
-  { name: '(volunteer)', icon: { sf: { default: 'person.2', selected: 'person.2.fill' } } },
+  {
+    name: '(volunteer)',
+    // A wide symbol, so it is drawn smaller: semibold makes its lines as thick as the others'.
+    icon: { sf: { default: 'person.2', selected: 'person.2.fill', weight: 'semibold' } },
+  },
   { name: '(official)', icon: { image: require('@app/assets/tab-icons/pple.png') } },
   { name: '(activity)', icon: { image: require('@app/assets/tab-icons/handshake.png') } },
   {

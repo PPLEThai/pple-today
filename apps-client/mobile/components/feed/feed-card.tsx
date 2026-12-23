@@ -41,8 +41,6 @@ import * as WebBrowser from 'expo-web-browser'
 import LottieView from 'lottie-react-native'
 import {
   FileTextIcon,
-  HeartCrackIcon,
-  HeartHandshakeIcon,
   LandmarkIcon,
   MessageCircleIcon,
   SendIcon,
@@ -67,6 +65,7 @@ import { createImageUrl } from '@app/utils/image'
 import { createMiniAppPath } from '@app/utils/mini-app'
 
 import { Lightbox } from './lightbox'
+import { OpposeFilledIcon, OpposeIcon, SupportFilledIcon, SupportIcon } from './reaction-icons'
 
 import { AvatarPPLEFallback } from '../avatar-pple-fallback'
 import { PollContent } from '../poll/poll-card'
@@ -457,12 +456,7 @@ function UpvoteReactionCount(props: UpvoteReactionCountProps) {
   if (upvoteCount === 0) return <View />
   return (
     <View className="flex flex-row gap-1 items-center">
-      <Icon
-        icon={HeartHandshakeIcon}
-        size={18}
-        className="fill-base-primary-medium text-white"
-        strokeWidth={1}
-      />
+      <Icon icon={SupportFilledIcon} size={18} className="text-base-primary-medium" />
       <Text className="text-xs font-heading-regular text-base-text-medium">{upvoteCount}</Text>
     </View>
   )
@@ -571,13 +565,10 @@ function UpvoteButton(props: UpvoteButtonProps) {
       <View>
         <Animated.View style={animatedStyle}>
           <Icon
-            icon={HeartHandshakeIcon}
+            icon={userReaction === 'UP_VOTE' ? SupportFilledIcon : SupportIcon}
             size={20}
-            strokeWidth={1}
             className={clsx(
-              userReaction === 'UP_VOTE'
-                ? 'fill-base-primary-medium text-white'
-                : 'text-base-text-high',
+              userReaction === 'UP_VOTE' ? 'text-base-primary-medium' : 'text-base-text-high',
               user.data?.isSuspended && 'opacity-70'
             )}
           />
@@ -650,13 +641,10 @@ function DownvoteButton(props: { feedId: string }) {
     <>
       <AnimatedButton onPress={onPress} disabled={user.data?.isSuspended}>
         <Icon
-          icon={HeartCrackIcon}
+          icon={userReaction === 'DOWN_VOTE' ? OpposeFilledIcon : OpposeIcon}
           size={20}
-          strokeWidth={1}
           className={clsx(
-            userReaction === 'DOWN_VOTE'
-              ? 'fill-base-primary-medium text-white'
-              : 'text-base-text-high',
+            userReaction === 'DOWN_VOTE' ? 'text-base-primary-medium' : 'text-base-text-high',
             user.data?.isSuspended && 'opacity-70'
           )}
         />
@@ -829,7 +817,6 @@ function CommentButton(props: { feedId: string }) {
         <Icon
           icon={MessageCircleIcon}
           size={20}
-          strokeWidth={1}
           className={clsx('text-base-text-high', user.data?.isSuspended && 'opacity-70')}
         />
         <Text
@@ -947,7 +934,7 @@ function CommentForm(props: CommentFormProps) {
         {([comment]) =>
           comment.trim() !== '' && (
             <Button size="icon" onPress={form.handleSubmit} disabled={commentMutation.isPending}>
-              <Icon icon={SendIcon} strokeWidth={1} className="size-6" />
+              <Icon icon={SendIcon} className="size-6" />
             </Button>
           )
         }

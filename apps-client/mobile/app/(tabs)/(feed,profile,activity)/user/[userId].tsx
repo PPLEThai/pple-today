@@ -177,12 +177,7 @@ export default function ProfilePage() {
                 </Text>
               </Badge>
               <View className="flex flex-row gap-0.5 items-center">
-                <Icon
-                  icon={UserIcon}
-                  size={20}
-                  className="text-base-primary-default"
-                  strokeWidth={1.5}
-                />
+                <Icon icon={UserIcon} size={20} className="text-base-primary-default" />
                 <Text className="text-sm font-heading-semibold text-base-text-medium">
                   {renderCount(userDetailsQuery.data.numberOfFollowers)} คน
                 </Text>

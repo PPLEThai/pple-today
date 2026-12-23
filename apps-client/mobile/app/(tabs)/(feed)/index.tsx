@@ -405,12 +405,7 @@ function SelectTopicButton() {
         size="icon"
         onPress={onOpen}
       >
-        <Icon
-          icon={CirclePlusIcon}
-          strokeWidth={1}
-          className="text-base-secondary-default"
-          size={24}
-        />
+        <Icon icon={CirclePlusIcon} className="text-base-secondary-default" size={24} />
       </Button>
       <SelectTopicForm ref={bottomSheetModalRef} onClose={onClose} />
     </>
