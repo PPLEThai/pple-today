@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { Button } from '@pple-today/ui/button'
+import { Icon } from '@pple-today/ui/icon'
 import { Text } from '@pple-today/ui/text'
-import { CalendarHeartIcon } from 'lucide-react-native'
+import { ArrowRightIcon, CalendarHeartIcon } from 'lucide-react-native'
 
 import {
   useActivityEvents,
@@ -73,7 +74,6 @@ export function OpenEventsSection() {
       : filters.data.total
   // Nothing to show for the chosen scope: the button leads to everything.
   const allProvince = count === 0 ? null : (shown ?? null)
-  const allCount = count === 0 ? (filters.data?.total ?? null) : count
 
   const openAll = (province: string | null) => links.openAllEvents(province ? { province } : {})
 
@@ -138,7 +138,8 @@ export function OpenEventsSection() {
           className="h-auto min-h-11 border border-base-outline-default bg-base-bg-white"
           onPress={() => openAll(allProvince)}
         >
-          <Text>{allCount === null ? 'ดูกิจกรรมทั้งหมด' : `ดูกิจกรรมทั้งหมด (${allCount})`}</Text>
+          <Text>ดูกิจกรรมทั้งหมด</Text>
+          <Icon icon={ArrowRightIcon} size={18} />
         </Button>
       )}
     </View>

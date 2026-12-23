@@ -288,7 +288,7 @@ export type EventActionIntent = 'register' | 'ticket' | 'event_in_act' | 'none'
 
 export interface EventActionButton {
   label: string
-  icon: 'qr-code' | null
+  icon: 'qr-code' | 'form' | null
   enabled: boolean
   intent: EventActionIntent
 }
@@ -300,11 +300,11 @@ const button = (
 ): EventActionButton => ({ label, intent, icon, enabled: intent !== 'none' })
 
 const EVENT_ACTION_BUTTONS: Record<ActivityAction, EventActionButton> = {
-  register: button('ลงทะเบียน', 'register'),
-  join_waitlist: button('ลงชื่อสำรอง', 'register'),
+  register: button('ลงทะเบียน', 'register', 'form'),
+  join_waitlist: button('ลงชื่อสำรอง', 'register', 'form'),
   show_ticket: button('แสดงตั๋ว', 'ticket', 'qr-code'),
   on_waitlist: button('อยู่ในรายชื่อสำรอง', 'event_in_act'),
-  unable: button('เปลี่ยนการตอบรับ', 'register'),
+  unable: button('เปลี่ยนการตอบรับ', 'register', 'form'),
   members_only: button('เฉพาะสมาชิกพรรค', 'none'),
   guest_list_only: button('เฉพาะผู้ได้รับเชิญ', 'none'),
   full: button('ที่นั่งเต็ม', 'none'),
