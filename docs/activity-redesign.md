@@ -13,11 +13,12 @@ day only.
 ## The switch
 
 Until the final move, organizers still use the old ACT site and PPLE Act holds
-only a copy. Every answer of `act/events` and `act/my-activities` therefore
-carries `production: boolean`: `false` until PPLE Act is the real source.
+only a copy. PPLE Act therefore says `production: boolean`, `false` until it is
+the real source: once for the Dataset, in the singleton `act/events/status`, and
+at the top of every answer of `act/my-activities`.
 
 `GET /activities/status` answers `enabled: true` when the Bridge Key is set and
-`act/events` answers `production: true` (or `PPLE_ACTIVITY_PREVIEW=true`, for
+`act/events/status` says `production: true` (or `PPLE_ACTIVITY_PREVIEW=true`, for
 test environments). While it is not true, the app shows today's กิจกรรม tab,
 event lists, หน้าแรก and ฉัน tab exactly as they are now, from the old
 `/events` routes. Nothing in the app needs a release at the move.
@@ -42,15 +43,15 @@ mobile ── /activities/* ──> apps-api/backoffice ── Bridge Key ──
 - The old `/events` routes keep reading the old ACT site for app versions
   already in stores. Do not change them. They go when those versions do.
 
-| Route | From |
-| --- | --- |
-| `GET /activities/status` | `production` in the Dataset `upcoming` / `provinces` |
-| `GET /activities/me` | `/registered?limit=50`, `/home`, `/saved?limit=50` |
-| `GET /activities/events` | Dataset `upcoming`, filtered and paged here |
-| `GET /activities/filters` | Datasets `provinces` and `upcoming` |
-| `GET /activities/events/:id` | `/events/:id`; signed out, or when that fails, the Dataset |
-| `PUT /activities/events/:id/saved` | `/saved/:id` |
-| `GET /activities/journey` | `/journey` |
+| Route                              | From                                                       |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `GET /activities/status`           | `production` in the Dataset's singleton `status`           |
+| `GET /activities/me`               | `/registered?limit=50`, `/home`, `/saved?limit=50`         |
+| `GET /activities/events`           | Dataset `upcoming`, filtered and paged here                |
+| `GET /activities/filters`          | Datasets `provinces` and `upcoming`                        |
+| `GET /activities/events/:id`       | `/events/:id`; signed out, or when that fails, the Dataset |
+| `PUT /activities/events/:id/saved` | `/saved/:id`                                               |
+| `GET /activities/journey`          | `/journey`                                                 |
 
 Rules:
 
@@ -63,16 +64,16 @@ Rules:
 
 ## Screens (mobile)
 
-| # | Screen | Route |
-| --- | --- | --- |
-| 1, 2, 10 | กิจกรรม tab: งานที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมเปิดรับ → ประกาศ → แบบสอบถาม | `/activity` |
-| 3, 4 | All events, by day, with search, province sheet, day and type filters | `/recent-activities` (kept: notifications link to it) |
-| – | Saved events; all registered events | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
-| 5 | Event page | `/event/[eventId]` |
-| 6 | Act inside the app | `/act?path=…` |
-| 7 | Ticket | `/event/[eventId]/ticket` |
-| 8 | หน้าแรก on the event day, in อิเวนต์ตอนนี้ | `/` |
-| 9 | ฉัน tab, กิจกรรมของฉัน card | `/profile` |
+| #        | Screen                                                                                                      | Route                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1, 2, 10 | กิจกรรม tab: งานที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมเปิดรับ → ประกาศ → แบบสอบถาม | `/activity`                                                            |
+| 3, 4     | All events, by day, with search, province sheet, day and type filters                                       | `/recent-activities` (kept: notifications link to it)                  |
+| –        | Saved events; all registered events                                                                         | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
+| 5        | Event page                                                                                                  | `/event/[eventId]`                                                     |
+| 6        | Act inside the app                                                                                          | `/act?path=…`                                                          |
+| 7        | Ticket                                                                                                      | `/event/[eventId]/ticket`                                              |
+| 8        | หน้าแรก on the event day, in อิเวนต์ตอนนี้                                                                  | `/`                                                                    |
+| 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                 | `/profile`                                                             |
 
 Behaviour:
 
@@ -105,7 +106,8 @@ form; `register` is the team's page for registering someone else), `events/<id>`
 4. Mobile: a store release (new native modules: calendar, brightness). It
    changes nothing people see yet.
 5. Act is Live and open to every role in PPLE Today, so anyone can register.
-6. The final move: Act turns `production` on, and the app switches within
-   minutes.
+6. The final move: Act turns `production` on and sweeps `events`
+   (`pple registry sweep events`, else up to an hour later), and the app switches
+   within minutes.
 7. Later: drop the old tab, the old `/events` routes and `PPLE_ACTIVITY_*` once
    the versions that use them are gone.

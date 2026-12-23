@@ -10,9 +10,9 @@ import {
   meeting,
   online,
   page,
-  provinces as provinceRows,
   Route,
   savedItem,
+  status,
   ticketed,
   training,
   upcoming,
@@ -81,8 +81,8 @@ const HOME = 'GET /act/my-activities/home'
 const REGISTERED = 'GET /act/my-activities/registered'
 const SAVED = 'GET /act/my-activities/saved'
 const EVENT = `GET /act/my-activities/events/${meeting.id}`
+const STATUS = 'GET /act/events/status'
 const UPCOMING = 'GET /act/events/upcoming'
-const PROVINCES = 'GET /act/events/provinces'
 const PUT = `PUT /act/my-activities/saved/${meeting.id}`
 
 describe('browsing', () => {
@@ -192,51 +192,30 @@ describe('browsing', () => {
 })
 
 describe('getStatus', () => {
-  const rows = (items: object[], production?: boolean) =>
-    page(items.map((item) => ({ ...item, production })))
-  const act = (production?: boolean): Record<string, Route> => ({
-    [UPCOMING]: () => rows(upcoming, production),
-    [PROVINCES]: () => rows(provinceRows, production),
+  const act = (production: boolean): Record<string, Route> => ({
+    [STATUS]: () => status({ production }),
   })
 
-  test.each<[string, boolean | undefined, boolean]>([
-    ['true', true, true],
-    ['false', false, false],
-    ['absent', undefined, false],
-  ])('follows production: %s', async (_name, production, enabled) => {
-    const { service } = setup(act(production))
+  test.each<[string, Route, boolean]>([
+    ['true', () => status({ production: true }), true],
+    ['false', () => status({ production: false }), false],
+    ['nothing swept yet', () => status(null), false],
+    ['no flag in it', () => status({}), false],
+    ['not a boolean', () => status({ production: 'true' }), false],
+    ['not published yet', () => json({ error: 'unknown_object_type' }, 404), false],
+  ])('follows production: %s', async (_name, route, enabled) => {
+    const { service } = setup({ [STATUS]: route })
 
     expect(await service.getStatus()).toEqual({ enabled })
   })
 
-  test('takes false when rows disagree, within or between Object Types', async () => {
-    const mixed = page([
-      { ...meeting, production: true },
-      { ...training, production: false },
-    ])
-    for (const routes of [
-      { ...act(true), [UPCOMING]: () => mixed.clone() },
-      { ...act(true), [PROVINCES]: () => rows(provinceRows, false) },
-    ]) {
-      const { service } = setup(routes)
+  test('asks for the flag alone, without a user token', async () => {
+    const { service, fetch } = setup(act(true))
 
-      expect(await service.getStatus()).toEqual({ enabled: false })
-    }
-  })
+    await service.getStatus()
 
-  test('counts a row it cannot otherwise read', async () => {
-    const { service } = setup({
-      ...act(true),
-      [UPCOMING]: () => page([{ ...meeting, production: true }, { production: false }]),
-    })
-
-    expect(await service.getStatus()).toEqual({ enabled: false })
-  })
-
-  test('is on from the provinces alone when nothing is upcoming', async () => {
-    const { service } = setup({ ...act(true), [UPCOMING]: () => page([]) })
-
-    expect(await service.getStatus()).toEqual({ enabled: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls[0][1]?.headers).not.toHaveProperty('x-pple-user-token')
   })
 
   test('is off without a Bridge Key, preview or not, and asks nothing', async () => {
@@ -253,7 +232,7 @@ describe('getStatus', () => {
   })
 
   test('is off when Act cannot be reached and nothing is kept', async () => {
-    const { service } = setup({ [UPCOMING]: down, [PROVINCES]: down })
+    const { service } = setup({ [STATUS]: down })
 
     expect(await service.getStatus()).toEqual({ enabled: false })
   })
@@ -264,8 +243,7 @@ describe('getStatus', () => {
       const { service, clock, routes } = setup(act(production))
       await service.getStatus()
 
-      routes[UPCOMING] = down
-      routes[PROVINCES] = down
+      routes[STATUS] = down
       clock.now += 10 * 60_000
 
       expect(await service.getStatus()).toEqual({ enabled: production })

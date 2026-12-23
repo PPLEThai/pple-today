@@ -2,7 +2,7 @@ import { ElysiaLoggerInstance } from '@pple-today/api-common/plugins'
 import { TSchema } from '@sinclair/typebox'
 import { err, ok, Result } from 'neverthrow'
 
-import { ActDatasetPage, AnswerSource, readAnswer, readEach } from './act-answers'
+import { ActDatasetPage, ActStatus, AnswerSource, readAnswer, readEach } from './act-answers'
 import { ACT_EVENTS, PlatformClient, PlatformFailure } from './platform-client'
 
 /** The most objects the platform puts in one page. */
@@ -12,12 +12,6 @@ const MAX_PAGES = 50
 const ATTEMPTS = 3
 
 const UNREADABLE: PlatformFailure = { kind: 'no_answer', reason: 'unreadable' }
-
-/** Act's switch, as these rows say it: false wins, and no rows say nothing. */
-const productionOf = (objects: unknown[]): boolean | null =>
-  objects.length === 0
-    ? null
-    : objects.every((object) => (object as { production?: unknown } | null)?.production === true)
 
 /**
  * Every object of one `act/events` Object Type. No user token: it is public.
@@ -36,9 +30,24 @@ export async function readDataset<T extends TSchema>(
   return walked.andThen((objects) => {
     const items = readEach(schema, objects, source)
     // All of them wrong is a changed contract, not an empty calendar.
-    return items.length === 0 && objects.length > 0
-      ? err(UNREADABLE)
-      : ok({ items, production: productionOf(objects) })
+    return items.length === 0 && objects.length > 0 ? err(UNREADABLE) : ok(items)
+  })
+}
+
+/**
+ * Act's switch: `production` in the singleton `status`. No object there yet
+ * (before the first sweep) means the same as `false`.
+ */
+export async function readProduction(
+  platform: PlatformClient,
+  logger: Pick<ElysiaLoggerInstance, 'warn'>
+): Promise<Result<boolean, PlatformFailure>> {
+  const source: AnswerSource = { logger, entry: ACT_EVENTS, path: '/status' }
+  const result = await platform.call({ entry: source.entry, path: source.path })
+
+  return result.andThen((value) => {
+    const answer = readAnswer(ActStatus, value, source)
+    return answer ? ok(answer.object?.production ?? false) : err(UNREADABLE)
   })
 }
 

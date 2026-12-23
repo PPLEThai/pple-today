@@ -178,10 +178,15 @@ export const json = (body: unknown, status = 200, headers: Record<string, string
 export const page = (objects: unknown[], next: string | null = null, snapshot = 1) =>
   json({ objects, next, snapshot, sweptAt: '2030-01-04T00:00:00Z' })
 
+/** The singleton `status`; null before the platform's first sweep. */
+export const status = (object: { production?: unknown } | null) =>
+  json({ object, snapshot: 1, sweptAt: '2030-01-04T00:00:00Z' })
+
 export type Route = (url: URL, init: RequestInit) => Response | Promise<Response>
 
 /** Everything deployed and answering. */
 export const allRoutes = (): Record<string, Route> => ({
+  'GET /act/events/status': () => status({ production: false }),
   'GET /act/events/upcoming': () => page(upcoming),
   'GET /act/events/provinces': () => page(provinces),
   'GET /act/my-activities/home': () => json(home),

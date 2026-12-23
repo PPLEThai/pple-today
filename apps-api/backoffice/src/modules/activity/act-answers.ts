@@ -51,6 +51,11 @@ export const ActCard = t.Object(cardFields)
 export const ActUpcomingEvent = t.Object({ ...cardFields, excerpt: Text })
 export const ActProvince = t.Object({ id: t.String(), online: t.Boolean() })
 
+/** The singleton `status` of `act/events`. */
+export const ActStatus = t.Object({
+  object: t.Nullable(t.Object({ production: t.Boolean() })),
+})
+
 export const ActDatasetPage = t.Object({
   objects: Items,
   next: t.Nullable(t.String()),

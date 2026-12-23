@@ -30,7 +30,7 @@ import {
   toTodos,
 } from './act-answers'
 import { CachedRead } from './cached-read'
-import { readDataset } from './dataset'
+import { readDataset, readProduction } from './dataset'
 import {
   actionFor,
   bangkokToday,
@@ -89,16 +89,11 @@ interface UpcomingEvent {
   excerpt: string | null
 }
 
-/** A kept Object Type, and what its rows said about `production` (null: there were none). */
-interface Kept<T> {
-  items: T[]
-  production: boolean | null
-}
-
 /** PPLE Act, read through the pple-platform (docs/activity-redesign.md). */
 export class ActivityService {
-  private readonly upcoming: CachedRead<Kept<UpcomingEvent>, PlatformFailure>
-  private readonly provinces: CachedRead<Kept<{ id: string; online: boolean }>, PlatformFailure>
+  private readonly production: CachedRead<boolean, PlatformFailure>
+  private readonly upcoming: CachedRead<UpcomingEvent[], PlatformFailure>
+  private readonly provinces: CachedRead<{ id: string; online: boolean }[], PlatformFailure>
 
   constructor(
     private readonly platform: PlatformClient,
@@ -106,15 +101,13 @@ export class ActivityService {
     private readonly options: { preview?: boolean; now?: () => number } = {}
   ) {
     const now = () => this.now()
+    this.production = new CachedRead(() => readProduction(platform, logger), now)
     this.upcoming = new CachedRead(
       async () =>
-        (await readDataset(platform, logger, 'upcoming', ActUpcomingEvent)).map(
-          ({ items, production }) => ({
-            production,
-            items: items
-              .map((item) => ({ event: toEvent(item), excerpt: item.excerpt ?? null }))
-              .sort((a, b) => bySoonest(a.event, b.event)),
-          })
+        (await readDataset(platform, logger, 'upcoming', ActUpcomingEvent)).map((items) =>
+          items
+            .map((item) => ({ event: toEvent(item), excerpt: item.excerpt ?? null }))
+            .sort((a, b) => bySoonest(a.event, b.event))
         ),
       now
     )
@@ -130,7 +123,7 @@ export class ActivityService {
 
   /**
    * Whether the app shows the PPLE Act screens: Act says it is the real source
-   * (`production` on every Dataset row), or this is a preview. Never fails:
+   * (`production` in the Dataset's `status`), or this is a preview. Never fails:
    * anything that goes wrong is `enabled: false`.
    */
   async getStatus(): Promise<GetActivityStatusResponse> {
@@ -138,10 +131,7 @@ export class ActivityService {
     if (this.options.preview) return { enabled: true }
 
     try {
-      // `provinces` always has rows; `upcoming` may have none.
-      const reads = await Promise.all([this.provinces.get(), this.upcoming.get()])
-      const said = reads.flatMap((read) => (read.isOk() ? (read.value.production ?? []) : []))
-      return { enabled: said.length > 0 && said.every(Boolean) }
+      return { enabled: (await this.production.get()).unwrapOr(false) }
     } catch (error) {
       this.logger.warn({
         message: 'Could not tell whether PPLE Act is on',
@@ -174,8 +164,8 @@ export class ActivityService {
 
   private async upcomingEvents() {
     const today = bangkokToday(this.now())
-    return (await this.upcoming.get()).map(({ items }) =>
-      items.filter(({ event }) => notOver(event, today))
+    return (await this.upcoming.get()).map((events) =>
+      events.filter(({ event }) => notOver(event, today))
     )
   }
 
@@ -230,7 +220,7 @@ export class ActivityService {
     return ok(
       countFilters(
         upcoming.value.map(({ event }) => event),
-        provinces.value.items
+        provinces.value
       )
     )
   }
