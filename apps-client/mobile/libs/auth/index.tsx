@@ -37,6 +37,8 @@ import { type PartyMembership, partyMembershipFromUserInfo } from '@app/utils/pa
 
 import { AuthSession, getAuthSession, getAuthSessionAsync, setAuthSession } from './session'
 
+import { activityKeys } from '../activity-cache'
+import { clearActivityTickets } from '../activity-ticket-storage'
 import { fetchClient, reactQueryClient } from '../api-client'
 import { clearRecentMiniApps } from '../apps-tab-storage'
 import { getBrowserPackage } from '../get-browser-package'
@@ -82,6 +84,9 @@ export const useSessionMutation = () => {
   const queryClient = useQueryClient()
   return useSetSessionMutation({
     onMutate: (session) => {
+      // Every way a session ends or is replaced comes through here (logout,
+      // expiry, a failed read, a new login): the kept tickets go with the old one.
+      void clearActivityTickets()
       // Optimistically update the session query cache
       queryClient.setQueryData(useSessionQuery.getKey(), session)
       if (!session) {
@@ -280,6 +285,9 @@ export const useSwitchRoleMutation = () => {
   return useMutation({
     mutationFn: switchActiveRole,
     onSuccess: () => {
+      // Registrations, hearts and tickets are the previous person's.
+      void clearActivityTickets()
+      queryClient.resetQueries({ queryKey: activityKeys.all })
       // Refresh the active person so the picker (and the app-list effect) react.
       queryClient.invalidateQueries({ queryKey: useActiveRoleQuery.getKey() })
       // Anything the backend decides from the active role has to be asked again
@@ -577,6 +585,8 @@ export const useLogoutMutation = () => {
       await clearInteractiveNotifications()
       // The next person on this device shouldn't see this one's recent apps.
       await clearRecentMiniApps()
+      // Nor their tickets.
+      await clearActivityTickets()
       // reset all reactQueryClient cache
       queryClient.resetQueries({ queryKey: reactQueryClient.getKey() })
       // Membership is read from PPLE ID, not the API, so the reset above misses it.
