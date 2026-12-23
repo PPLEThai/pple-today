@@ -27,7 +27,8 @@ export function HomeTicket({ state }: { state: HomeTicketState }) {
       onOpenMap={
         mapUrl
           ? () => {
-              Linking.openURL(mapUrl).catch((error) => console.error('Error opening map:', error))
+              // Not the error: it quotes the address, which can be a meeting link.
+              Linking.openURL(mapUrl).catch(() => console.error('Error opening map'))
             }
           : undefined
       }
