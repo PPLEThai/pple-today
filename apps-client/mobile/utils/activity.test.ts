@@ -230,18 +230,18 @@ describe('eventStatusLine', () => {
 
 describe('eventActionButton', () => {
   it.each([
-    ['register', 'ลงทะเบียน', 'register', true],
-    ['join_waitlist', 'ลงชื่อสำรอง', 'register', true],
-    ['show_ticket', 'แสดงตั๋ว', 'ticket', true],
-    ['on_waitlist', 'อยู่ในรายชื่อสำรอง', 'event_in_act', true],
-    ['unable', 'เปลี่ยนการตอบรับ', 'register', true],
-    ['members_only', 'เฉพาะสมาชิกพรรค', 'none', false],
-    ['guest_list_only', 'เฉพาะผู้ได้รับเชิญ', 'none', false],
-    ['full', 'ที่นั่งเต็ม', 'none', false],
-    ['closed', 'ปิดรับลงทะเบียนแล้ว', 'none', false],
-    ['delegated', 'ขณะปฏิบัติงานแทนผู้อื่น ลงทะเบียนให้ตัวเองไม่ได้', 'none', false],
-  ] as const)('%s', (action, label, intent, enabled) => {
-    expect(eventActionButton(action)).toMatchObject({ label, intent, enabled })
+    ['register', 'ลงทะเบียน', 'register', 'form', true],
+    ['join_waitlist', 'ลงชื่อสำรอง', 'register', 'form', true],
+    ['show_ticket', 'แสดงตั๋ว', 'ticket', 'qr-code', true],
+    ['on_waitlist', 'อยู่ในรายชื่อสำรอง', 'event_in_act', null, true],
+    ['unable', 'เปลี่ยนการตอบรับ', 'register', 'form', true],
+    ['members_only', 'เฉพาะสมาชิกพรรค', 'none', null, false],
+    ['guest_list_only', 'เฉพาะผู้ได้รับเชิญ', 'none', null, false],
+    ['full', 'ที่นั่งเต็ม', 'none', null, false],
+    ['closed', 'ปิดรับลงทะเบียนแล้ว', 'none', null, false],
+    ['delegated', 'ขณะปฏิบัติงานแทนผู้อื่น ลงทะเบียนให้ตัวเองไม่ได้', 'none', null, false],
+  ] as const)('%s', (action, label, intent, icon, enabled) => {
+    expect(eventActionButton(action)).toMatchObject({ label, intent, icon, enabled })
   })
 })
 

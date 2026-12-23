@@ -75,16 +75,16 @@ Rules:
 
 ## Screens (mobile)
 
-| #        | Screen                                                                                                          | Route                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 1, 2, 10 | กิจกรรม tab: กิจกรรมที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมเปิดรับ → ประกาศ → แบบสอบถาม | `/activity`                                                            |
-| 3, 4     | All events, by day, with search, province sheet, day and type filters                                           | `/recent-activities` (kept: notifications link to it)                  |
-| –        | Saved events; all registered events                                                                             | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
-| 5        | Event page                                                                                                      | `/event/[eventId]`                                                     |
-| 6        | Act inside the app                                                                                              | `/act?path=…`                                                          |
-| 7        | Ticket                                                                                                          | `/event/[eventId]/ticket`                                              |
-| 8        | หน้าแรก on the event day, in อิเวนต์ตอนนี้                                                                      | `/`                                                                    |
-| 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                     | `/profile`                                                             |
+| #        | Screen                                                                                                                  | Route                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1, 2, 10 | กิจกรรม tab: กิจกรรมที่คุณดูแล (organizers only) → กิจกรรมของฉัน → to-dos → กิจกรรมที่เปิดรับ → ประกาศ → แบบสอบถาม      | `/activity`                                                            |
+| 3, 4     | All events, by day, with search, province sheet, day and type filters                                                   | `/recent-activities` (kept: notifications link to it)                  |
+| –        | Saved events; all registered events. In both the กิจกรรม and ฉัน tabs, so Back returns to the one they were opened from | `/saved-activities`, `/my-activities` (kept: notifications link to it) |
+| 5        | Event page                                                                                                              | `/event/[eventId]`                                                     |
+| 6        | Act inside the app                                                                                                      | `/act?path=…`                                                          |
+| 7        | Ticket                                                                                                                  | `/event/[eventId]/ticket`                                              |
+| 8        | หน้าแรก on the event day, under กิจกรรมวันนี้ของคุณ (elections sit under การเลือกตั้งของคุณ)                            | `/`                                                                    |
+| 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                             | `/profile`                                                             |
 
 Behaviour:
 
@@ -92,7 +92,7 @@ Behaviour:
   row when a vote is open), checked in, waiting list (no QR), acting for someone
   else (say whose ticket it is; no name is available), nothing registered,
   signed out. `unable` registrations show in the list, never as the big card.
-- กิจกรรมเปิดรับ opens on the person's province when an event there still takes
+- กิจกรรมที่เปิดรับ opens on the person's province when an event there still takes
   names and they are not registered for it, else on ทั่วประเทศ. Three cards.
 - Tickets are kept on the phone for doors with bad signal, for the signed-in
   user only, and are deleted at logout. Never offer to share a ticket.

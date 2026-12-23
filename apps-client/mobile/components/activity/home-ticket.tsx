@@ -5,7 +5,7 @@ import { homeTicket, HomeTicketState } from '@app/utils/activity-home'
 import { TicketCard } from './ticket-card'
 import { useActivityLinks } from './use-activity-links'
 
-/** The ticket for หน้าแรก's อิเวนต์ตอนนี้, or `null` when there is none to show. */
+/** The ticket for หน้าแรก's กิจกรรมวันนี้ของคุณ, or `null` when there is none to show. */
 export function useHomeTicket(): HomeTicketState | null {
   const { card } = useActivityTickets()
   useActivityRefreshOnFocus()

@@ -69,15 +69,14 @@ function Card() {
           subtitle={
             activities.delegated ? 'ของคนที่คุณปฏิบัติงานแทน' : (attended?.lastAttended ?? null)
           }
-          // `withAnchor` keeps the กิจกรรม tab's first screen under the pushed one.
-          onPress={() => router.push('/my-activities', { withAnchor: true })}
+          onPress={() => router.push('/my-activities')}
         />
         {!activities.delegated && (
           <Row
             icon={HeartIcon}
             title="กิจกรรมที่บันทึกไว้"
             subtitle={`${activities.savedCount} กิจกรรม`}
-            onPress={() => router.push('/saved-activities', { withAnchor: true })}
+            onPress={() => router.push('/saved-activities')}
           />
         )}
       </View>

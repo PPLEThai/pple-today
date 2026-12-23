@@ -12,6 +12,7 @@ import {
   ArrowLeftIcon,
   CalendarIcon,
   ChevronRightIcon,
+  ClipboardPenIcon,
   HeartIcon,
   LucideIcon,
   MapPinIcon,
@@ -53,6 +54,8 @@ import {
   parseEventId,
   telUrl,
 } from '@app/utils/activity-event'
+
+const BUTTON_ICONS = { 'qr-code': QrCodeIcon, form: ClipboardPenIcon }
 
 export default function EventPage() {
   return (
@@ -306,7 +309,7 @@ function EventDetail({
           disabled={!button.enabled}
           onPress={onMainPress}
         >
-          {button.icon === 'qr-code' && <Icon icon={QrCodeIcon} size={18} />}
+          {button.icon && <Icon icon={BUTTON_ICONS[button.icon]} size={18} />}
           <Text className={cn('shrink text-center', !button.enabled && 'text-base-text-medium')}>
             {button.label}
           </Text>

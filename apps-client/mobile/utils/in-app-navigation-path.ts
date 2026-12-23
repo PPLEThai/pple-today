@@ -41,7 +41,8 @@ export function getMobilePathFromInAppNavigation(
     case 'PROFILE':
       return '/profile' as const
     case 'MY_ACTIVITIES':
-      return '/my-activities' as const
+      // Also in the ฉัน tab; a banner or notification opens the กิจกรรม tab's.
+      return '/(tabs)/(activity)/my-activities' as const
     case 'RECENT_ACTIVITIES':
       return '/recent-activities' as const
     case 'FOLLOW':

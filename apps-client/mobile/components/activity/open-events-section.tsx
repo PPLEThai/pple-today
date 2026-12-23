@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { Button } from '@pple-today/ui/button'
+import { Icon } from '@pple-today/ui/icon'
 import { Text } from '@pple-today/ui/text'
-import { CalendarHeartIcon } from 'lucide-react-native'
+import { ArrowRightIcon, CalendarHeartIcon } from 'lucide-react-native'
 
 import {
   useActivityEvents,
@@ -25,7 +26,7 @@ import { useActivityLinks } from './use-activity-links'
 const PAGE = 20
 
 /**
- * กิจกรรมเปิดรับ. Give it a `key` per person: the scope it opens on is decided
+ * กิจกรรมที่เปิดรับ. Give it a `key` per person: the scope it opens on is decided
  * once, and a chip the person taps stays.
  */
 export function OpenEventsSection() {
@@ -73,7 +74,6 @@ export function OpenEventsSection() {
       : filters.data.total
   // Nothing to show for the chosen scope: the button leads to everything.
   const allProvince = count === 0 ? null : (shown ?? null)
-  const allCount = count === 0 ? (filters.data?.total ?? null) : count
 
   const openAll = (province: string | null) => links.openAllEvents(province ? { province } : {})
 
@@ -81,7 +81,7 @@ export function OpenEventsSection() {
     <View className="flex flex-col gap-3">
       <SectionHeading
         icon={CalendarHeartIcon}
-        title="กิจกรรมเปิดรับ"
+        title="กิจกรรมที่เปิดรับ"
         onPressLink={() => openAll(shown ?? null)}
       />
       <ScrollView
@@ -103,7 +103,7 @@ export function OpenEventsSection() {
       {rows ? (
         rows.length === 0 ? (
           <Text className="py-4 text-center text-sm font-heading-semibold text-base-text-medium">
-            ยังไม่มีกิจกรรมเปิดรับ
+            ยังไม่มีกิจกรรมที่เปิดรับ
           </Text>
         ) : (
           rows.map((event) => (
@@ -138,7 +138,8 @@ export function OpenEventsSection() {
           className="h-auto min-h-11 border border-base-outline-default bg-base-bg-white"
           onPress={() => openAll(allProvince)}
         >
-          <Text>{allCount === null ? 'ดูกิจกรรมทั้งหมด' : `ดูกิจกรรมทั้งหมด (${allCount})`}</Text>
+          <Text>ดูกิจกรรมทั้งหมด</Text>
+          <Icon icon={ArrowRightIcon} size={18} />
         </Button>
       )}
     </View>

@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native'
 import { Button } from '@pple-today/ui/button'
 import { Icon } from '@pple-today/ui/icon'
 import { Text } from '@pple-today/ui/text'
-import { LogInIcon } from 'lucide-react-native'
+import { ArrowRightIcon, LogInIcon } from 'lucide-react-native'
 
 import { useHeaderGlass } from '@app/components/page-header'
 import { RefreshControl } from '@app/components/refresh-control'
@@ -72,6 +72,7 @@ export function SavedEventsPage() {
             onPress={() => links.openAllEvents()}
           >
             <Text>ดูกิจกรรมทั้งหมด</Text>
+            <Icon icon={ArrowRightIcon} size={18} />
           </Button>
         </EmptyCard>
       )

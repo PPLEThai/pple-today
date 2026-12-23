@@ -128,7 +128,7 @@ export function ActivityPlayground() {
       {todos.map((todo) => (
         <TodoRow key={todo.kind} todo={todo} event={event} onPress={say(todo.kind)} />
       ))}
-      <SectionHeading icon={CalendarHeartIcon} title="กิจกรรมเปิดรับ" />
+      <SectionHeading icon={CalendarHeartIcon} title="กิจกรรมที่เปิดรับ" />
       {rows.map(([name, changes, status], index) => (
         <View key={name} className="flex flex-col gap-1">
           <Text className="text-xs">{name}</Text>

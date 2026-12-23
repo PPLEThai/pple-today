@@ -16,7 +16,9 @@ export function useActivityLinks() {
       /** `path` is one of `actPaths`. */
       openAct: (path: string) => router.push(actRoute(path)),
       openAllEvents: (params: { province?: string; search?: 'true' } = {}) =>
-        router.navigate({ pathname: '/recent-activities', params }),
+        // From the ฉัน tab this changes tabs: `withAnchor` puts the กิจกรรม tab's
+        // first screen under it, so Back has somewhere to go.
+        router.navigate({ pathname: '/recent-activities', params }, { withAnchor: true }),
       openMyEvents: () => router.navigate('/my-activities'),
       openSaved: () => router.navigate('/saved-activities'),
       signIn: () => router.navigate('/profile'),
