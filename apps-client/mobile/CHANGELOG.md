@@ -1,5 +1,11 @@
 # @client/mobile
 
+## 2.23.1
+
+### Patch Changes
+
+- [#628](https://github.com/PPLEThai/pple-today/pull/628) [`842462d`](https://github.com/PPLEThai/pple-today/commit/842462d1f637b70b13eb5bfe2dc69c4fa41f703c) Thanks [@PanJ](https://github.com/PanJ)! - ประวัติการเข้าร่วม and กิจกรรมที่บันทึกไว้ open inside the ฉัน tab, so Back returns to ฉัน. หน้าแรก shows the day's ticket under กิจกรรมวันนี้ของคุณ and elections under การเลือกตั้งของคุณ (both were อิเวนต์ตอนนี้), and กิจกรรมเปิดรับ is now กิจกรรมที่เปิดรับ. The ลงทะเบียน and ดูกิจกรรมทั้งหมด buttons have icons, and the latter no longer shows a count.
+
 ## 2.23.0
 
 ### Minor Changes
