@@ -26,7 +26,7 @@ import {
 import type { ActivityEvent, GetActivityEventResponse } from '@api/backoffice/app'
 import { ActivityGate } from '@app/components/activity/activity-gate'
 import { addEventToCalendar, calendarAvailable } from '@app/components/activity/add-to-calendar'
-import { EventDescription, EventLinkText } from '@app/components/activity/event-description'
+import { EventLinkText } from '@app/components/activity/event-description'
 import { EventHero, HeroButton } from '@app/components/activity/event-hero'
 import { LoadError } from '@app/components/activity/load-error'
 import { openEventLink } from '@app/components/activity/open-event-link'
@@ -257,7 +257,11 @@ function EventDetail({
             {(!!description || !descriptionComplete) && (
               <View className="gap-1">
                 <H2 className="text-base font-heading-semibold text-base-text-high">รายละเอียด</H2>
-                {!!description && <EventDescription key={event.id} text={description} />}
+                {!!description && (
+                  <EventLinkText className="text-sm leading-6 font-body-regular text-base-text-high">
+                    {description}
+                  </EventLinkText>
+                )}
                 {!descriptionComplete && (
                   <Button
                     variant="outline-primary"
@@ -281,9 +285,10 @@ function EventDetail({
       </View>
 
       <View
-        className="flex-row items-center gap-2.5 border-t border-base-outline-default bg-base-bg-white px-4 pt-3"
-        // The floating tab bar of iOS 26 covers the bottom; elsewhere it sits below.
-        style={{ paddingBottom: tabBarOverlap || 12 }}
+        className="flex-row items-center gap-2.5 border-t border-base-outline-default bg-base-bg-white px-4"
+        // The floating tab bar of iOS 26 covers the bottom, and leaves 8pt above
+        // itself: match that at the top. Elsewhere it sits below.
+        style={{ paddingTop: tabBarOverlap ? 8 : 12, paddingBottom: tabBarOverlap || 12 }}
       >
         {savedActivities.canSave && (
           <Pressable
@@ -359,8 +364,8 @@ function InfoRow({
   action?: { label: string; onPress: () => void }
 }) {
   return (
-    <View className="flex-row items-start gap-3">
-      <Icon icon={icon} size={20} className="mt-0.5 text-base-primary-default" />
+    <View className="flex-row items-center gap-3">
+      <Icon icon={icon} size={20} className="text-base-primary-default" />
       <View className="flex-1">
         <Text className="text-sm font-heading-semibold text-base-text-high">{title}</Text>
         {!!subtitle && (

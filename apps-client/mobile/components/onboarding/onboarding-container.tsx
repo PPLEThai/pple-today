@@ -23,7 +23,7 @@ export function OnboardingContainer({ children }: { children: React.ReactNode })
           onPress={() => dispatch({ type: 'prev' })}
           disabled={!state.hasPrev}
         >
-          <Icon icon={ArrowLeftIcon} size={24} strokeWidth={1} className="text-base-text-high" />
+          <Icon icon={ArrowLeftIcon} size={24} className="text-base-text-high" />
         </Button>
         <Progress value={34 * state.activeStepIndex} max={100} className="flex-1" />
         <Text className="text-base-text-medium px-2 font-heading-semibold">

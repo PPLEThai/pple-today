@@ -94,12 +94,7 @@ const PollHeader = (props: PollHeaderProps) => {
       </View>
       <View className="flex flex-row items-center justify-between">
         <View className="flex flex-row items-center">
-          <Icon
-            icon={Clock3Icon}
-            size={16}
-            className="text-base-text-medium mr-1"
-            strokeWidth={1}
-          />
+          <Icon icon={Clock3Icon} size={16} className="text-base-text-medium mr-1" />
           <Text className="text-base-text-medium font-heading-regular text-sm items-center mt-2">
             เวลาที่เหลือ:{' '}
             <Text
@@ -174,7 +169,7 @@ const PollSeeMore = (props: { feedItem: FeedItemPoll }) => {
         <Text className="font-body-medium text-base-text-medium text-sm">
           {`ดูเพิ่มเติม (อีก ${props.feedItem.poll.options.length - 3} ตัวเลือก)`}
         </Text>
-        <Icon icon={ChevronRightIcon} size={24} strokeWidth={1} />
+        <Icon icon={ChevronRightIcon} size={24} />
       </Pressable>
     )
   }

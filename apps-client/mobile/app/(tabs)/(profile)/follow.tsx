@@ -61,12 +61,7 @@ const NumberFollowingSection = () => {
     <View className="m-4 mb-6 flex flex-col items-center py-2 justify-between gap-2 bg-base-bg-default rounded-xl border border-base-outline-default">
       <View className="flex flex-row justify-between items-center px-2 w-full">
         <View className="flex flex-row gap-3 items-center">
-          <Icon
-            icon={MessageSquareHeartIcon}
-            className="text-base-primary-default"
-            size={24}
-            strokeWidth={1}
-          />
+          <Icon icon={MessageSquareHeartIcon} className="text-base-primary-default" size={24} />
           <Text className="text-base text-base-text-high font-heading-semibold">หัวข้อ</Text>
         </View>
 
@@ -83,12 +78,7 @@ const NumberFollowingSection = () => {
       </View>
       <View className="flex flex-row justify-between items-center px-2 w-full">
         <View className="flex flex-row gap-3 items-center">
-          <Icon
-            icon={CircleUserRoundIcon}
-            className="text-base-primary-default"
-            size={24}
-            strokeWidth={1}
-          />
+          <Icon icon={CircleUserRoundIcon} className="text-base-primary-default" size={24} />
           <Text className="text-base text-base-text-high font-heading-semibold">ผู้คน</Text>
         </View>
         <Text className="text-base text-base-text-high font-heading-regular">

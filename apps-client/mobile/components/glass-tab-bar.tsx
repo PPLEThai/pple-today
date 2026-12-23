@@ -14,12 +14,14 @@ import { GlassView } from 'expo-glass-effect'
 import * as Haptics from 'expo-haptics'
 import { usePathname } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { SFSymbol, SymbolView } from 'expo-symbols'
+import { SFSymbol, SymbolView, SymbolWeight } from 'expo-symbols'
 
 export type GlassTab = {
   /** The tab's route name. */
   name: string
-  icon: { sf: { default: SFSymbol; selected: SFSymbol } } | { image: ImageSourcePropType }
+  icon:
+    | { sf: { default: SFSymbol; selected: SFSymbol; weight?: SymbolWeight } }
+    | { image: ImageSourcePropType }
 }
 
 const TEXT_COLOR = '#0F172A' // base-text-high
@@ -417,6 +419,7 @@ function TabContent(props: { tab: GlassTab & { label: string }; filled: boolean;
       {'sf' in tab.icon ? (
         <SymbolView
           name={filled ? tab.icon.sf.selected : tab.icon.sf.default}
+          weight={tab.icon.sf.weight}
           tintColor={color}
           size={24}
         />
