@@ -1,5 +1,6 @@
 import { ApplicationController } from './modules'
 
+export type * from './modules/activity/models'
 export type * from './modules/address/models'
 export type * from './modules/announcements/models'
 export type * from './modules/auth/models'

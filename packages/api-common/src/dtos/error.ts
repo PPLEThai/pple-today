@@ -228,6 +228,21 @@ const EVENT_ERROR_SCHEMA = {
   },
 } satisfies InternalErrorSchemas
 
+const ACTIVITY_ERROR_SCHEMA = {
+  // The event is not there, or this person cannot open it.
+  ACTIVITY_NOT_FOUND: {
+    status: 404,
+  },
+  // Refused while acting for someone else (saving an event, the journey).
+  ACTIVITY_DELEGATED: {
+    status: 403,
+  },
+  // PPLE Act or the platform cannot answer, or this server has no Bridge Key.
+  ACTIVITY_UNAVAILABLE: {
+    status: 503,
+  },
+} satisfies InternalErrorSchemas
+
 const ELECTION_ERROR_SCHEMA = {
   ELECTION_NOT_FOUND: {
     status: 404,
@@ -540,6 +555,7 @@ export const InternalErrorCodeSchemas = {
   ...COMMON_ERROR_SCHEMA,
   ...ABOUT_US_ERROR_SCHEMA,
   ...EVENT_ERROR_SCHEMA,
+  ...ACTIVITY_ERROR_SCHEMA,
   ...USER_ERROR_SCHEMA,
   ...FILE_ERROR_SCHEMA,
   ...FACEBOOK_ERROR_SCHEMA,

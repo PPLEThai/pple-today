@@ -38,6 +38,39 @@ the full name (`today/global-feed`).
   follows `actor.sub`. The platform's `extraRoles` can carry a synthetic
   `province_co`, which no PPLE Today mini-app role uses today.
 
+## What it uses
+
+PPLE Today is also a Consumer: the backoffice calls PPLE Act through the
+platform for the `/activities/*` routes (`docs/activity-redesign.md`). Code:
+`apps-api/backoffice/src/modules/activity/`.
+
+| Entry | What for | Access |
+| --- | --- | --- |
+| `act/events` (Dataset, public) | Browsing, filters, the switch. Kept on each pod for 5 minutes. | No approval. |
+| `act/my-activities` (Service, `userToken: required`) | What one person registered for, tickets, saved events, journey. Never kept. | `pple request use act/my-activities --app proud-ruby-toucan`, approved by a Platform Admin; the Bridge must be at least Beta. |
+
+Variables, in the same secret as the signing secret:
+
+- `PPLE_BRIDGE_KEY`: the Bridge Key. Unset, `/activities/status` answers off and
+  the other routes 503.
+- `PPLE_SERVICES_BASE_URL`: default `https://services.ppleth.ai`.
+- `PPLE_ACTIVITY_PREVIEW`: `true` on test environments only, to show the screens
+  before PPLE Act answers `production: true`.
+
+To check:
+
+1. `pple registry show act/events --app proud-ruby-toucan` (and
+   `act/my-activities`) says whether the Bridge may call it.
+2. `GET /activities/events` on the API lists coming events, and
+   `GET /activities/status` says whether the app shows them.
+3. Signed in, `GET /activities/me`. A 503 is explained by the API's
+   `PPLE platform call failed` log: its `code` is the platform's refusal
+   (`not_granted`, `needs_beta`, `user_token_invalid`, …) or Act's error.
+
+People who sign in by email only are refused by the platform
+(`email_login_not_allowed`) unless a Platform Admin gives the Bridge Email
+Login: they can browse, but `/activities/me` fails for them.
+
 ## Operating it
 
 1. A Platform Admin creates the Bridge (done once, 2026-12-04): `pple bridge create --name "PPLE Today" --operator "…" --address https://today-v2-api.peoplesparty.or.th`.

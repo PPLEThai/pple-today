@@ -40,6 +40,7 @@ import type {
   ListCursorResponse,
 } from '@api/backoffice/app'
 import PPLEIcon from '@app/assets/pple-icon.svg'
+import { HomeTicket, useHomeTicket } from '@app/components/activity/home-ticket'
 import { UserAddressInfoSection } from '@app/components/address-info'
 import { AnnouncementCard, AnnouncementCardSkeleton } from '@app/components/announcement'
 import { ElectionCard } from '@app/components/election/election-card'
@@ -61,6 +62,7 @@ import {
   PagerTabBarItemIndicator,
 } from '@app/components/pager-with-header'
 import { SafeAreaLayout } from '@app/components/safe-area-layout'
+import { useRefreshActivities } from '@app/libs/activity'
 import { fetchClient, reactQueryClient } from '@app/libs/api-client'
 import { useAuthMe, useSession } from '@app/libs/auth'
 import { useScrollContext } from '@app/libs/scroll-context'
@@ -315,7 +317,8 @@ function EventSection() {
     { enabled: !!session }
   )
   const elections = electionsQuery.data || []
-  if (elections.length === 0) {
+  const ticket = useHomeTicket()
+  if (!ticket && elections.length === 0) {
     return null
   }
   return (
@@ -324,22 +327,29 @@ function EventSection() {
         <Icon icon={RadioTowerIcon} size={24} className="text-base-primary-default" />
         <H2 className="text-xl font-heading-bold text-base-text-high">อิเวนต์ตอนนี้</H2>
       </View>
-      <Slide
-        isLoading={electionsQuery.isLoading}
-        count={elections.length}
-        itemWidth="container"
-        gap={8}
-        paddingHorizontal={16}
-      >
-        <SlideScrollView>
-          {elections.map((election) => (
-            <SlideItem key={election.id} className="flex flex-row items-stretch">
-              <ElectionCard election={election} />
-            </SlideItem>
-          ))}
-        </SlideScrollView>
-        <SlideIndicators />
-      </Slide>
+      {ticket && (
+        <View className="w-full px-4">
+          <HomeTicket state={ticket} />
+        </View>
+      )}
+      {elections.length > 0 && (
+        <Slide
+          isLoading={electionsQuery.isLoading}
+          count={elections.length}
+          itemWidth="container"
+          gap={8}
+          paddingHorizontal={16}
+        >
+          <SlideScrollView>
+            {elections.map((election) => (
+              <SlideItem key={election.id} className="flex flex-row items-stretch">
+                <ElectionCard election={election} />
+              </SlideItem>
+            ))}
+          </SlideScrollView>
+          <SlideIndicators />
+        </Slide>
+      )}
     </View>
   )
 }
@@ -588,7 +598,10 @@ function FeedFollowingContent(props: PagerScrollViewProps) {
   })
 
   const queryClient = useQueryClient()
+  const refreshActivities = useRefreshActivities()
   const onRefresh = React.useCallback(async () => {
+    // Not awaited: PPLE Act must not hold the feed's refresh.
+    void refreshActivities()
     await Promise.all([
       queryClient.resetQueries({
         queryKey: reactQueryClient.getQueryKey('/feed/following'),
@@ -600,7 +613,7 @@ function FeedFollowingContent(props: PagerScrollViewProps) {
     ])
     await feedInfiniteQuery.refetch()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryClient, feedInfiniteQuery.refetch])
+  }, [queryClient, refreshActivities, feedInfiniteQuery.refetch])
 
   const renderFeedItem = React.useCallback(
     ({ item }: { item: GetMyFeedResponse['items'][number]; index: number }) => {
@@ -716,7 +729,10 @@ function FeedContent(props: PagerScrollViewProps) {
   })
 
   const queryClient = useQueryClient()
+  const refreshActivities = useRefreshActivities()
   const onRefresh = React.useCallback(async () => {
+    // Not awaited: PPLE Act must not hold the feed's refresh.
+    void refreshActivities()
     // invalidate all 'get' queries
     queryClient.invalidateQueries({ queryKey: reactQueryClient.getKey('get') })
     await Promise.all([
@@ -729,7 +745,7 @@ function FeedContent(props: PagerScrollViewProps) {
     ])
     await feedInfiniteQuery.refetch()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryClient, feedInfiniteQuery.refetch])
+  }, [queryClient, refreshActivities, feedInfiniteQuery.refetch])
 
   const renderFeedItem = React.useCallback(({ item }: { item: MyFeedItem; index: number }) => {
     if (item.type === 'SUGGESTION') {
@@ -819,7 +835,10 @@ function FeedTopicContent(props: FeedTopicContentProps) {
   })
 
   const queryClient = useQueryClient()
+  const refreshActivities = useRefreshActivities()
   const onRefresh = React.useCallback(async () => {
+    // Not awaited: PPLE Act must not hold the feed's refresh.
+    void refreshActivities()
     await Promise.all([
       queryClient.resetQueries({
         queryKey: reactQueryClient.getQueryKey('/feed/topic', { query: { topicId } }),
@@ -831,7 +850,7 @@ function FeedTopicContent(props: FeedTopicContentProps) {
     ])
     await feedInfiniteQuery.refetch()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryClient, topicId, feedInfiniteQuery.refetch])
+  }, [queryClient, refreshActivities, topicId, feedInfiniteQuery.refetch])
 
   const renderFeedItem = React.useCallback(
     ({ item }: { item: GetMyFeedResponse['items'][number]; index: number }) => {
