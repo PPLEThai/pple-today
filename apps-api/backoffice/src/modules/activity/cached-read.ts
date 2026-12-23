@@ -12,7 +12,7 @@ const RETRY_MS = 30_000
  */
 export class CachedRead<T, E> {
   private copy: { value: T; readAt: number } | null = null
-  private failedAt = -Infinity
+  private failure: { result: Result<T, E>; at: number } | null = null
   private inFlight: Promise<Result<T, E>> | null = null
 
   constructor(
@@ -23,8 +23,8 @@ export class CachedRead<T, E> {
   async get(): Promise<Result<T, E>> {
     const age = this.copy ? this.now() - this.copy.readAt : Infinity
     if (this.copy && age < FRESH_MS) return ok(this.copy.value)
-    if (this.copy && age < MAX_STALE_MS && this.now() - this.failedAt < RETRY_MS)
-      return ok(this.copy.value)
+    if (this.failure && this.now() - this.failure.at < RETRY_MS)
+      return this.copy && age < MAX_STALE_MS ? ok(this.copy.value) : this.failure.result
 
     // Concurrent requests share one read.
     this.inFlight ??= this.refresh().finally(() => {
@@ -37,10 +37,11 @@ export class CachedRead<T, E> {
     const result = await this.read()
     if (result.isOk()) {
       this.copy = { value: result.value, readAt: this.now() }
+      this.failure = null
       return result
     }
 
-    this.failedAt = this.now()
+    this.failure = { result, at: this.now() }
     if (this.copy && this.now() - this.copy.readAt < MAX_STALE_MS) return ok(this.copy.value)
     return result
   }

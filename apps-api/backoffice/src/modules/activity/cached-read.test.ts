@@ -60,11 +60,15 @@ describe('CachedRead', () => {
     expect((await cached.get())._unsafeUnwrapErr()).toBe('down')
   })
 
-  test('has nothing to serve when the first read fails, and tries again', async () => {
-    const { read, cached } = setup()
+  test('has nothing to serve when the first read fails, and tries again after a while', async () => {
+    const { clock, read, cached } = setup()
     read.mockResolvedValueOnce(err('down')).mockResolvedValueOnce(ok(1))
 
     expect((await cached.get())._unsafeUnwrapErr()).toBe('down')
+    expect((await cached.get())._unsafeUnwrapErr()).toBe('down')
+    expect(read).toHaveBeenCalledTimes(1)
+
+    clock.now = 30_000
     expect((await cached.get())._unsafeUnwrap()).toBe(1)
   })
 })
