@@ -1,5 +1,25 @@
 # @client/mobile
 
+## 2.23.3
+
+### Patch Changes
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`3849e86`](https://github.com/PPLEThai/pple-today/commit/3849e86b9dee9dcbc166e8328aad83dcad2ec3c8) Thanks [@PanJ](https://github.com/PanJ)! - ทุกกิจกรรม has even space above and below its filters, and a day's name and date sit on one line, closer to that day's events
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`539ff3d`](https://github.com/PPLEThai/pple-today/commit/539ff3dcf3f54dc4beb24e9e494c6283c876d884) Thanks [@PanJ](https://github.com/PanJ)! - The event page's button bar has the same space above its buttons as below them on iOS 26
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`539ff3d`](https://github.com/PPLEThai/pple-today/commit/539ff3dcf3f54dc4beb24e9e494c6283c876d884) Thanks [@PanJ](https://github.com/PanJ)! - The event page shows the whole description, without อ่านเพิ่มเติม
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`539ff3d`](https://github.com/PPLEThai/pple-today/commit/539ff3dcf3f54dc4beb24e9e494c6283c876d884) Thanks [@PanJ](https://github.com/PanJ)! - The back and share buttons over an event's poster have dark icons on near-white glass, so they are readable on any picture
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`539ff3d`](https://github.com/PPLEThai/pple-today/commit/539ff3dcf3f54dc4beb24e9e494c6283c876d884) Thanks [@PanJ](https://github.com/PanJ)! - The event page's date, place, seats and contact rows center their text on the icon
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`539ff3d`](https://github.com/PPLEThai/pple-today/commit/539ff3dcf3f54dc4beb24e9e494c6283c876d884) Thanks [@PanJ](https://github.com/PanJ)! - Tap an event's poster to see it full screen, with pinch and double-tap zoom, panning and swipe to close
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`76f8770`](https://github.com/PPLEThai/pple-today/commit/76f8770c6024edc1f1d87266d8197e06ccd3f0c5) Thanks [@PanJ](https://github.com/PanJ)! - New สนับสนุน and ไม่สนับสนุน icons on posts: a simpler handshake in a heart, and a heart cracked from top to bottom
+
+- [#632](https://github.com/PPLEThai/pple-today/pull/632) [`76f8770`](https://github.com/PPLEThai/pple-today/commit/76f8770c6024edc1f1d87266d8197e06ccd3f0c5) Thanks [@PanJ](https://github.com/PanJ)! - Icons that were drawn with thin lines across the app, such as the pencils in โปรไฟล์, are as thick as the rest
+
 ## 2.23.2
 
 ### Patch Changes
