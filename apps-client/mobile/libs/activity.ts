@@ -66,6 +66,14 @@ const STATUS_STALE_TIME_MS = 5 * 60 * 1000
  * nothing.
  */
 export function useActivityEnabled(): boolean {
+  return useActivitySwitch().enabled
+}
+
+/**
+ * `useActivityEnabled`, and whether an off is still unconfirmed: the server has
+ * not been heard since launch, so a deep link should wait rather than give up.
+ */
+export function useActivitySwitch(): { enabled: boolean; checking: boolean } {
   const query = useQuery({
     queryKey: STATUS_QUERY_KEY,
     queryFn: async () => {
@@ -79,7 +87,8 @@ export function useActivityEnabled(): boolean {
 
   useRefetchInForeground(STATUS_QUERY_KEY)
 
-  return resolveActivityEnabled(query.data, getRememberedActivityEnabled())
+  const enabled = resolveActivityEnabled(query.data, getRememberedActivityEnabled())
+  return { enabled, checking: !enabled && !query.isFetched }
 }
 
 /** react-query does not see the app come back to the foreground by itself. */
@@ -155,7 +164,7 @@ export function useMyActivities() {
  * Today in Bangkok, read again on return to the foreground. State because React
  * Compiler keeps the first answer of a plain call for as long as the screen lives.
  */
-function useBangkokToday(): string {
+export function useBangkokToday(): string {
   const [today, setToday] = useState(() => bangkokToday())
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
