@@ -83,7 +83,7 @@ Rules:
 | 5        | Event page                                                                                                              | `/event/[eventId]`                                                     |
 | 6        | Act inside the app                                                                                                      | `/act?path=…`                                                          |
 | 7        | Ticket                                                                                                                  | `/event/[eventId]/ticket`                                              |
-| 8        | หน้าแรก on the event day, under กิจกรรมวันนี้ของคุณ (elections keep อิเวนต์ตอนนี้)                                      | `/`                                                                    |
+| 8        | หน้าแรก on the event day, under กิจกรรมวันนี้ของคุณ (elections sit under การเลือกตั้งของคุณ)                            | `/`                                                                    |
 | 9        | ฉัน tab, กิจกรรมของฉัน card                                                                                             | `/profile`                                                             |
 
 Behaviour:

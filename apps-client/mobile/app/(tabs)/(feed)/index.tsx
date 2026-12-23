@@ -335,7 +335,7 @@ function EventSection() {
       )}
       {elections.length > 0 && (
         <View className="flex flex-col items-center justify-center gap-2">
-          <EventHeading icon={RadioTowerIcon} title="อิเวนต์ตอนนี้" />
+          <EventHeading icon={RadioTowerIcon} title="การเลือกตั้งของคุณ" />
           <Slide
             isLoading={electionsQuery.isLoading}
             count={elections.length}
