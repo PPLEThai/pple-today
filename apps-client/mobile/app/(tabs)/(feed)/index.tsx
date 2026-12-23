@@ -27,9 +27,11 @@ import {
   ArrowRightIcon,
   BellIcon,
   CirclePlusIcon,
+  LucideIcon,
   MegaphoneIcon,
   RadioTowerIcon,
   SearchIcon,
+  TicketIcon,
 } from 'lucide-react-native'
 import { z } from 'zod/v4'
 
@@ -322,34 +324,45 @@ function EventSection() {
     return null
   }
   return (
-    <View className="flex flex-col items-center justify-center gap-2 pt-4">
-      <View className="flex flex-row gap-2 justify-start items-center w-full px-4">
-        <Icon icon={RadioTowerIcon} size={24} className="text-base-primary-default" />
-        <H2 className="text-xl font-heading-bold text-base-text-high">อิเวนต์ตอนนี้</H2>
-      </View>
+    <View className="flex flex-col gap-4 pt-4">
       {ticket && (
-        <View className="w-full px-4">
-          <HomeTicket state={ticket} />
+        <View className="flex flex-col gap-2">
+          <EventHeading icon={TicketIcon} title="กิจกรรมวันนี้ของคุณ" />
+          <View className="w-full px-4">
+            <HomeTicket state={ticket} />
+          </View>
         </View>
       )}
       {elections.length > 0 && (
-        <Slide
-          isLoading={electionsQuery.isLoading}
-          count={elections.length}
-          itemWidth="container"
-          gap={8}
-          paddingHorizontal={16}
-        >
-          <SlideScrollView>
-            {elections.map((election) => (
-              <SlideItem key={election.id} className="flex flex-row items-stretch">
-                <ElectionCard election={election} />
-              </SlideItem>
-            ))}
-          </SlideScrollView>
-          <SlideIndicators />
-        </Slide>
+        <View className="flex flex-col items-center justify-center gap-2">
+          <EventHeading icon={RadioTowerIcon} title="อิเวนต์ตอนนี้" />
+          <Slide
+            isLoading={electionsQuery.isLoading}
+            count={elections.length}
+            itemWidth="container"
+            gap={8}
+            paddingHorizontal={16}
+          >
+            <SlideScrollView>
+              {elections.map((election) => (
+                <SlideItem key={election.id} className="flex flex-row items-stretch">
+                  <ElectionCard election={election} />
+                </SlideItem>
+              ))}
+            </SlideScrollView>
+            <SlideIndicators />
+          </Slide>
+        </View>
       )}
+    </View>
+  )
+}
+
+function EventHeading({ icon, title }: { icon: LucideIcon; title: string }) {
+  return (
+    <View className="flex flex-row gap-2 justify-start items-center w-full px-4">
+      <Icon icon={icon} size={24} className="text-base-primary-default" />
+      <H2 className="text-xl font-heading-bold text-base-text-high">{title}</H2>
     </View>
   )
 }

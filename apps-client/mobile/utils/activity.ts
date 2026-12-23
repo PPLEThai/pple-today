@@ -396,7 +396,7 @@ export function todoTitle(todo: { kind: 'vote' | 'fill_form'; count: number }): 
 }
 
 // ---------------------------------------------------------------------------
-// กิจกรรมเปิดรับ
+// กิจกรรมที่เปิดรับ
 // ---------------------------------------------------------------------------
 
 const takesNames = (
@@ -404,7 +404,7 @@ const takesNames = (
 ) => event.registrationOpen && (!isFull(event) || event.waitlistOpen)
 
 /**
- * The scope กิจกรรมเปิดรับ opens on: the person's province when an event there
+ * The scope กิจกรรมที่เปิดรับ opens on: the person's province when an event there
  * still takes names and they have no registration for it, else `null`
  * (ทั่วประเทศ). `events` may be any list that holds the province's events.
  */

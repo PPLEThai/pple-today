@@ -13,6 +13,12 @@ describe('getMobilePathFromInAppNavigation', () => {
     expect(getMobilePathFromInAppNavigation('NOTIFICATION_LIST', '')).toBe('/notification')
   })
 
+  test('opens my activities in the กิจกรรม tab, not the ฉัน tab', () => {
+    expect(getMobilePathFromInAppNavigation('MY_ACTIVITIES', '')).toBe(
+      '/(tabs)/(activity)/my-activities'
+    )
+  })
+
   test('maps election vote to vote screen', () => {
     expect(getMobilePathFromInAppNavigation('ELECTION_VOTE', 'election-1')).toBe(
       '/election/election-1/vote'

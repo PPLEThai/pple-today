@@ -25,7 +25,7 @@ import { useActivityLinks } from './use-activity-links'
 const PAGE = 20
 
 /**
- * กิจกรรมเปิดรับ. Give it a `key` per person: the scope it opens on is decided
+ * กิจกรรมที่เปิดรับ. Give it a `key` per person: the scope it opens on is decided
  * once, and a chip the person taps stays.
  */
 export function OpenEventsSection() {
@@ -81,7 +81,7 @@ export function OpenEventsSection() {
     <View className="flex flex-col gap-3">
       <SectionHeading
         icon={CalendarHeartIcon}
-        title="กิจกรรมเปิดรับ"
+        title="กิจกรรมที่เปิดรับ"
         onPressLink={() => openAll(shown ?? null)}
       />
       <ScrollView
@@ -103,7 +103,7 @@ export function OpenEventsSection() {
       {rows ? (
         rows.length === 0 ? (
           <Text className="py-4 text-center text-sm font-heading-semibold text-base-text-medium">
-            ยังไม่มีกิจกรรมเปิดรับ
+            ยังไม่มีกิจกรรมที่เปิดรับ
           </Text>
         ) : (
           rows.map((event) => (
