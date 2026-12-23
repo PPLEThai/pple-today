@@ -1,5 +1,11 @@
 # @api/backoffice
 
+## 1.33.0
+
+### Minor Changes
+
+- [#626](https://github.com/PPLEThai/pple-today/pull/626) [`6b008db`](https://github.com/PPLEThai/pple-today/commit/6b008dbbf67d5996dbe5004e5ffda1ddabd19ac0) Thanks [@PanJ](https://github.com/PanJ)! - `PPLE_ACTIVITY_PREVIEW_ROLES` (`platform:admin`) shows the PPLE Act screens to people who hold one of those AD roles or extra roles while PPLE Act still answers `production: false`. Everyone else keeps today's screens, and the app needs no release.
+
 ## 1.32.0
 
 ### Minor Changes
