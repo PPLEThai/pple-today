@@ -7,7 +7,7 @@
  * hooks sends a request.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
 import { toast } from '@pple-today/ui/toast'
@@ -151,6 +151,21 @@ export function useMyActivities() {
   })
 }
 
+/**
+ * Today in Bangkok, read again on return to the foreground. State because React
+ * Compiler keeps the first answer of a plain call for as long as the screen lives.
+ */
+function useBangkokToday(): string {
+  const [today, setToday] = useState(() => bangkokToday())
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setToday(bangkokToday())
+    })
+    return () => subscription.remove()
+  }, [])
+  return today
+}
+
 export interface ActivityTickets {
   /** For `TicketCard`; `null` while there is nothing to show yet (or ever, on error). */
   card: TicketCardState | { kind: 'signedOut' } | null
@@ -170,11 +185,12 @@ export function useActivityTickets(): ActivityTickets {
   const owner = useActivityOwner()
   const query = useMyActivities()
   const answer = switchedOn ? query.data : undefined
-  const today = bangkokToday()
+  const today = useBangkokToday()
   const mine = useMemo(() => answer && mineOnDay(answer, today), [answer, today])
   const { registrations, fromPhone } = useTicketRegistrations(
     switchedOn ? owner : null,
-    mine?.registered
+    mine?.registered,
+    today
   )
 
   let card: ActivityTickets['card'] = null

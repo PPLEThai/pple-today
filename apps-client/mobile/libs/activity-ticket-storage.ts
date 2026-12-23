@@ -164,7 +164,8 @@ export async function loadActivityTickets(
  */
 export function useTicketRegistrations(
   owner: string | null,
-  network: ActivityRegistration[] | undefined
+  network: ActivityRegistration[] | undefined,
+  today: string
 ): { registrations: ActivityRegistration[] | undefined; fromPhone: boolean } {
   const [stored, setStored] = useState<{
     owner: string
@@ -175,7 +176,7 @@ export function useTicketRegistrations(
   useEffect(() => {
     if (!needsPhone || owner === null) return
     let cancelled = false
-    loadActivityTickets(owner).then((registrations) => {
+    loadActivityTickets(owner, today).then((registrations) => {
       if (!cancelled) setStored({ owner, registrations })
     })
     return () => {
@@ -183,7 +184,7 @@ export function useTicketRegistrations(
       // What was read may since have been deleted (a role switch): read again.
       setStored(null)
     }
-  }, [needsPhone, owner])
+  }, [needsPhone, owner, today])
 
   if (network !== undefined) return { registrations: network, fromPhone: false }
   // A stale value from another owner must not leak into this one.
