@@ -24,6 +24,9 @@ const unavailable = [
 ] as const
 const signedIn = [...unavailable, InternalErrorCode.UNAUTHORIZED] as const
 
+/** For answers about one person: nothing on the way may keep them. */
+const PERSONAL = 'private, no-store'
+
 export const ActivityController = new Elysia({
   prefix: '/activities',
   tags: ['Activities'],
@@ -39,7 +42,8 @@ export const ActivityController = new Elysia({
   )
   .get(
     '/me',
-    async ({ status, user, activityService }) => {
+    async ({ status, set, user, activityService }) => {
+      set.headers['cache-control'] = PERSONAL
       const result = await activityService.getMine(user.accessToken)
       if (result.isErr()) return mapErrorCodeToResponse(result.error, status)
       return status(200, result.value)
@@ -77,7 +81,8 @@ export const ActivityController = new Elysia({
   )
   .get(
     '/events/:id',
-    async ({ status, params, user, activityService }) => {
+    async ({ status, set, params, user, activityService }) => {
+      set.headers['cache-control'] = PERSONAL
       const result = await activityService.getEvent(params.id, user?.accessToken ?? null)
       if (result.isErr()) return mapErrorCodeToResponse(result.error, status)
       return status(200, result.value)
@@ -94,7 +99,8 @@ export const ActivityController = new Elysia({
   )
   .put(
     '/events/:id/saved',
-    async ({ status, params, body, user, activityService }) => {
+    async ({ status, set, params, body, user, activityService }) => {
+      set.headers['cache-control'] = PERSONAL
       const result = await activityService.setSaved(params.id, body.saved, user.accessToken)
       if (result.isErr()) return mapErrorCodeToResponse(result.error, status)
       return status(200, result.value)
@@ -116,7 +122,8 @@ export const ActivityController = new Elysia({
   )
   .get(
     '/journey',
-    async ({ status, user, activityService }) => {
+    async ({ status, set, user, activityService }) => {
+      set.headers['cache-control'] = PERSONAL
       const result = await activityService.getJourney(user.accessToken)
       if (result.isErr()) return mapErrorCodeToResponse(result.error, status)
       return status(200, result.value)
