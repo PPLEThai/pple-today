@@ -37,8 +37,8 @@ import {
 import {
   ActivityEventFilters,
   activityKeys,
-  SaveActivityVariables,
   saveActivityCallbacks,
+  SaveActivityVariables,
 } from './activity-cache'
 import { getRememberedActivityEnabled, rememberActivityEnabled } from './activity-switch-storage'
 import {
@@ -51,7 +51,8 @@ import { fetchClient } from './api-client'
 import { useSession } from './auth'
 import { getAuthSessionAsync } from './auth/session'
 
-export { activityKeys, type ActivityEventFilters }
+export { activityKeys }
+export type { ActivityEventFilters }
 
 // Outside `QUERY_KEY_SYMBOL`: the answer is not personal, so the sign-in and
 // logout resets must leave it.
