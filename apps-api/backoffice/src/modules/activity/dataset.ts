@@ -13,6 +13,12 @@ const ATTEMPTS = 3
 
 const UNREADABLE: PlatformFailure = { kind: 'no_answer', reason: 'unreadable' }
 
+/** Act's switch, as these rows say it: false wins, and no rows say nothing. */
+const productionOf = (objects: unknown[]): boolean | null =>
+  objects.length === 0
+    ? null
+    : objects.every((object) => (object as { production?: unknown } | null)?.production === true)
+
 /**
  * Every object of one `act/events` Object Type. No user token: it is public.
  * A walk that sees the snapshot change starts over, so one result never mixes
@@ -30,7 +36,9 @@ export async function readDataset<T extends TSchema>(
   return walked.andThen((objects) => {
     const items = readEach(schema, objects, source)
     // All of them wrong is a changed contract, not an empty calendar.
-    return items.length === 0 && objects.length > 0 ? err(UNREADABLE) : ok(items)
+    return items.length === 0 && objects.length > 0
+      ? err(UNREADABLE)
+      : ok({ items, production: productionOf(objects) })
   })
 }
 

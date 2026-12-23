@@ -10,6 +10,7 @@ import {
   meeting,
   online,
   page,
+  provinces as provinceRows,
   Route,
   savedItem,
   ticketed,
@@ -45,7 +46,7 @@ const down: Route = () =>
 
 const setup = (
   changes: Record<string, Route | null> = {},
-  options: { bridgeKey?: string; now?: string } = {}
+  options: { bridgeKey?: string; now?: string; preview?: boolean } = {}
 ) => {
   const routes = allRoutes()
   for (const [name, route] of Object.entries(changes)) {
@@ -63,7 +64,14 @@ const setup = (
     },
     { warn }
   )
-  const service = new ActivityService(client, { warn }, () => clock.now)
+  const service = new ActivityService(
+    client,
+    { warn },
+    {
+      preview: options.preview,
+      now: () => clock.now,
+    }
+  )
   const asked = (path: string) =>
     fetch.mock.calls.filter(([url]) => new URL(String(url)).pathname === path).length
   return { service, fetch, warn, clock, routes, asked }
@@ -74,6 +82,7 @@ const REGISTERED = 'GET /act/my-activities/registered'
 const SAVED = 'GET /act/my-activities/saved'
 const EVENT = `GET /act/my-activities/events/${meeting.id}`
 const UPCOMING = 'GET /act/events/upcoming'
+const PROVINCES = 'GET /act/events/provinces'
 const PUT = `PUT /act/my-activities/saved/${meeting.id}`
 
 describe('browsing', () => {
@@ -179,6 +188,105 @@ describe('browsing', () => {
       expect(result._unsafeUnwrapErr().code).toBe('ACTIVITY_UNAVAILABLE')
     }
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('getStatus', () => {
+  const rows = (items: object[], production?: boolean) =>
+    page(items.map((item) => ({ ...item, production })))
+  const act = (production?: boolean): Record<string, Route> => ({
+    [UPCOMING]: () => rows(upcoming, production),
+    [PROVINCES]: () => rows(provinceRows, production),
+  })
+
+  test.each<[string, boolean | undefined, boolean]>([
+    ['true', true, true],
+    ['false', false, false],
+    ['absent', undefined, false],
+  ])('follows production: %s', async (_name, production, enabled) => {
+    const { service } = setup(act(production))
+
+    expect(await service.getStatus()).toEqual({ enabled })
+  })
+
+  test('takes false when rows disagree, within or between Object Types', async () => {
+    const mixed = page([
+      { ...meeting, production: true },
+      { ...training, production: false },
+    ])
+    for (const routes of [
+      { ...act(true), [UPCOMING]: () => mixed.clone() },
+      { ...act(true), [PROVINCES]: () => rows(provinceRows, false) },
+    ]) {
+      const { service } = setup(routes)
+
+      expect(await service.getStatus()).toEqual({ enabled: false })
+    }
+  })
+
+  test('counts a row it cannot otherwise read', async () => {
+    const { service } = setup({
+      ...act(true),
+      [UPCOMING]: () => page([{ ...meeting, production: true }, { production: false }]),
+    })
+
+    expect(await service.getStatus()).toEqual({ enabled: false })
+  })
+
+  test('is on from the provinces alone when nothing is upcoming', async () => {
+    const { service } = setup({ ...act(true), [UPCOMING]: () => page([]) })
+
+    expect(await service.getStatus()).toEqual({ enabled: true })
+  })
+
+  test('is off without a Bridge Key, preview or not, and asks nothing', async () => {
+    const { service, fetch } = setup(act(true), { bridgeKey: undefined, preview: true })
+
+    expect(await service.getStatus()).toEqual({ enabled: false })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('is on in a preview whatever Act says', async () => {
+    const { service } = setup(act(false), { preview: true })
+
+    expect(await service.getStatus()).toEqual({ enabled: true })
+  })
+
+  test('is off when Act cannot be reached and nothing is kept', async () => {
+    const { service } = setup({ [UPCOMING]: down, [PROVINCES]: down })
+
+    expect(await service.getStatus()).toEqual({ enabled: false })
+  })
+
+  test.each([true, false])(
+    'keeps the last known answer (%s) while refreshes fail',
+    async (production) => {
+      const { service, clock, routes } = setup(act(production))
+      await service.getStatus()
+
+      routes[UPCOMING] = down
+      routes[PROVINCES] = down
+      clock.now += 10 * 60_000
+
+      expect(await service.getStatus()).toEqual({ enabled: production })
+    }
+  )
+
+  test('notices the switch once the kept copy is five minutes old', async () => {
+    const { service, clock, routes } = setup(act(false))
+    expect(await service.getStatus()).toEqual({ enabled: false })
+
+    Object.assign(routes, act(true))
+    clock.now += 5 * 60_000
+
+    expect(await service.getStatus()).toEqual({ enabled: true })
+  })
+
+  test('leaves the other routes working while off', async () => {
+    const { service } = setup(act(false))
+
+    expect((await service.listEvents({}))._unsafeUnwrap().total).toBe(3)
+    expect((await service.getMine(TOKEN)).isOk()).toBe(true)
   })
 })
 

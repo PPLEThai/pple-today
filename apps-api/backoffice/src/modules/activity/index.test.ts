@@ -1,3 +1,5 @@
+import { GlobalExceptionPlugin } from '@pple-today/api-common/plugins'
+import Elysia from 'elysia'
 import { err, ok } from 'neverthrow'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -9,6 +11,7 @@ const service = vi.hoisted(() => ({
   setSaved: vi.fn(),
   getJourney: vi.fn(),
   listEvents: vi.fn(),
+  getStatus: vi.fn(),
 }))
 
 vi.mock('./services', async () => {
@@ -29,8 +32,11 @@ vi.mock('../../plugins/auth-guard', async () => {
   }
 })
 
+// With the app's error handler, which is what errors are answered through.
+const app = new Elysia().use(GlobalExceptionPlugin).use(ActivityController)
+
 const send = (path: string, init?: RequestInit) =>
-  ActivityController.handle(new Request(`http://localhost/activities${path}`, init))
+  app.handle(new Request(`http://localhost/activities${path}`, init))
 
 const unavailable = err({ code: 'ACTIVITY_UNAVAILABLE', message: 'down' })
 
@@ -51,6 +57,15 @@ describe('ActivityController', () => {
 
     expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  test('/status answers signed out', async () => {
+    service.getStatus.mockResolvedValue({ enabled: true })
+
+    const response = await send('/status')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ enabled: true })
   })
 
   test('browsing answers are the same for everyone', async () => {

@@ -47,6 +47,7 @@ import {
   GetActivityEventResponse,
   GetActivityFiltersResponse,
   GetActivityJourneyResponse,
+  GetActivityStatusResponse,
   GetMyActivitiesResponse,
   ListActivityEventsQuery,
   ListActivityEventsResponse,
@@ -88,22 +89,32 @@ interface UpcomingEvent {
   excerpt: string | null
 }
 
+/** A kept Object Type, and what its rows said about `production` (null: there were none). */
+interface Kept<T> {
+  items: T[]
+  production: boolean | null
+}
+
 /** PPLE Act, read through the pple-platform (docs/activity-redesign.md). */
 export class ActivityService {
-  private readonly upcoming: CachedRead<UpcomingEvent[], PlatformFailure>
-  private readonly provinces: CachedRead<{ id: string; online: boolean }[], PlatformFailure>
+  private readonly upcoming: CachedRead<Kept<UpcomingEvent>, PlatformFailure>
+  private readonly provinces: CachedRead<Kept<{ id: string; online: boolean }>, PlatformFailure>
 
   constructor(
     private readonly platform: PlatformClient,
     private readonly logger: Pick<ElysiaLoggerInstance, 'warn'>,
-    private readonly now: () => number = Date.now
+    private readonly options: { preview?: boolean; now?: () => number } = {}
   ) {
+    const now = () => this.now()
     this.upcoming = new CachedRead(
       async () =>
-        (await readDataset(platform, logger, 'upcoming', ActUpcomingEvent)).map((items) =>
-          items
-            .map((item) => ({ event: toEvent(item), excerpt: item.excerpt ?? null }))
-            .sort((a, b) => bySoonest(a.event, b.event))
+        (await readDataset(platform, logger, 'upcoming', ActUpcomingEvent)).map(
+          ({ items, production }) => ({
+            production,
+            items: items
+              .map((item) => ({ event: toEvent(item), excerpt: item.excerpt ?? null }))
+              .sort((a, b) => bySoonest(a.event, b.event)),
+          })
         ),
       now
     )
@@ -111,6 +122,33 @@ export class ActivityService {
       () => readDataset(platform, logger, 'provinces', ActProvince),
       now
     )
+  }
+
+  private now(): number {
+    return this.options.now?.() ?? Date.now()
+  }
+
+  /**
+   * Whether the app shows the PPLE Act screens: Act says it is the real source
+   * (`production` on every Dataset row), or this is a preview. Never fails:
+   * anything that goes wrong is `enabled: false`.
+   */
+  async getStatus(): Promise<GetActivityStatusResponse> {
+    if (!this.platform.configured) return { enabled: false }
+    if (this.options.preview) return { enabled: true }
+
+    try {
+      // `provinces` always has rows; `upcoming` may have none.
+      const reads = await Promise.all([this.provinces.get(), this.upcoming.get()])
+      const said = reads.flatMap((read) => (read.isOk() ? (read.value.production ?? []) : []))
+      return { enabled: said.length > 0 && said.every(Boolean) }
+    } catch (error) {
+      this.logger.warn({
+        message: 'Could not tell whether PPLE Act is on',
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+      return { enabled: false }
+    }
   }
 
   private source(path: string): AnswerSource {
@@ -136,7 +174,7 @@ export class ActivityService {
 
   private async upcomingEvents() {
     const today = bangkokToday(this.now())
-    return (await this.upcoming.get()).map((items) =>
+    return (await this.upcoming.get()).map(({ items }) =>
       items.filter(({ event }) => notOver(event, today))
     )
   }
@@ -192,7 +230,7 @@ export class ActivityService {
     return ok(
       countFilters(
         upcoming.value.map(({ event }) => event),
-        provinces.value
+        provinces.value.items
       )
     )
   }
@@ -347,6 +385,7 @@ export const ActivityServicePlugin = new Elysia({ name: 'ActivityServicePlugin' 
         },
         loggerService
       ),
-      loggerService
+      loggerService,
+      { preview: configService.get('PPLE_ACTIVITY_PREVIEW') }
     ),
   }))

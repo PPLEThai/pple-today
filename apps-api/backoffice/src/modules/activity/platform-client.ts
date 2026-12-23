@@ -42,6 +42,11 @@ export class PlatformClient {
     private readonly logger: Pick<ElysiaLoggerInstance, 'warn'>
   ) {}
 
+  /** False without a Bridge Key: nothing can be asked. */
+  get configured(): boolean {
+    return Boolean(this.options.bridgeKey)
+  }
+
   async call(call: PlatformCall): Promise<Result<unknown, PlatformFailure>> {
     const result = await this.send(call)
     if (result.isErr()) {

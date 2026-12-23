@@ -7,6 +7,7 @@ import {
   GetActivityEventResponse,
   GetActivityFiltersResponse,
   GetActivityJourneyResponse,
+  GetActivityStatusResponse,
   GetMyActivitiesResponse,
   ListActivityEventsQuery,
   ListActivityEventsResponse,
@@ -31,6 +32,14 @@ export const ActivityController = new Elysia({
   tags: ['Activities'],
 })
   .use([AuthGuardPlugin, ActivityServicePlugin])
+  .get(
+    '/status',
+    async ({ status, activityService }) => status(200, await activityService.getStatus()),
+    {
+      detail: { summary: 'Whether the app shows the PPLE Act screens' },
+      response: { 200: GetActivityStatusResponse },
+    }
+  )
   .get(
     '/me',
     async ({ status, set, user, activityService }) => {

@@ -10,6 +10,21 @@ Decided with the product owner: the event page is native, announcements sit
 below events on the กิจกรรม tab, and the ticket shows on หน้าแรก on the event
 day only.
 
+## The switch
+
+Until the final move, organizers still use the old ACT site and PPLE Act holds
+only a copy. Every answer of `act/events` and `act/my-activities` therefore
+carries `production: boolean`: `false` until PPLE Act is the real source.
+
+`GET /activities/status` answers `enabled: true` when the Bridge Key is set and
+`act/events` answers `production: true` (or `PPLE_ACTIVITY_PREVIEW=true`, for
+test environments). While it is not true, the app shows today's กิจกรรม tab,
+event lists, หน้าแรก and ฉัน tab exactly as they are now, from the old
+`/events` routes. Nothing in the app needs a release at the move.
+
+The phone remembers the last answer, so the tab does not flip at launch or
+without a network. It starts as off.
+
 ## Data flow
 
 ```
@@ -29,6 +44,7 @@ mobile ── /activities/* ──> apps-api/backoffice ── Bridge Key ──
 
 | Route | From |
 | --- | --- |
+| `GET /activities/status` | `production` in the Dataset `upcoming` / `provinces` |
 | `GET /activities/me` | `/registered?limit=50`, `/home`, `/saved?limit=50` |
 | `GET /activities/events` | Dataset `upcoming`, filtered and paged here |
 | `GET /activities/filters` | Datasets `provinces` and `upcoming` |
@@ -75,8 +91,8 @@ Behaviour:
 - Thai dates, Buddhist years, `08:00–14:00 น.`. Text can grow with the system
   font size; nothing is clipped at 1.3×.
 
-Act's paths, relative to the mini app: `events/<id>/register` (the compact
-form), `events/<id>` (everything), `events/<id>/checkin`, `events/<id>/manage`,
+Act's paths, relative to the mini app: `events/<id>/join` (the compact
+form; `register` is the team's page for registering someone else), `events/<id>` (everything), `events/<id>/checkin`, `events/<id>/manage`,
 `my`.
 
 ## Rolling out
@@ -84,6 +100,12 @@ form), `events/<id>` (everything), `events/<id>/checkin`, `events/<id>/manage`,
 1. Act: deploy the new routes; its Owner lists `act/events` and
    `act/my-activities`; a Platform Admin approves.
 2. PPLE Today's Bridge requests use of `act/my-activities`.
-3. API: set `PPLE_BRIDGE_KEY`, deploy, check `/activities/events`.
-4. Act is Live and open to every role in PPLE Today, so anyone can register.
-5. Mobile: a store release (new native modules: calendar, brightness).
+3. API: set `PPLE_BRIDGE_KEY` and deploy. With `PPLE_ACTIVITY_PREVIEW=true` on
+   a test environment, try everything against the copy.
+4. Mobile: a store release (new native modules: calendar, brightness). It
+   changes nothing people see yet.
+5. Act is Live and open to every role in PPLE Today, so anyone can register.
+6. The final move: Act turns `production` on, and the app switches within
+   minutes.
+7. Later: drop the old tab, the old `/events` routes and `PPLE_ACTIVITY_*` once
+   the versions that use them are gone.
