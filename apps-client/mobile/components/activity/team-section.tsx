@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native'
 import { Button } from '@pple-today/ui/button'
 import { Icon } from '@pple-today/ui/icon'
 import { Text } from '@pple-today/ui/text'
-import { ChevronRightIcon, ScanLineIcon, UserCogIcon } from 'lucide-react-native'
+import { ArrowDownIcon, ChevronRightIcon, ScanLineIcon, UserCogIcon } from 'lucide-react-native'
 
 import type { ActivityTeamEvent } from '@api/backoffice/app'
 import { relativeDayLabel } from '@app/utils/activity'
@@ -57,7 +57,8 @@ export function TeamSection({ team, onManage, onCheckin }: TeamSectionProps) {
           className="h-auto min-h-11 border border-base-outline-default bg-base-bg-white"
           onPress={() => setShowsAll(true)}
         >
-          <Text>ดูกิจกรรมที่คุณดูแลทั้งหมด ({rows.length + (featured ? 1 : 0)})</Text>
+          <Text>ดูกิจกรรมที่คุณดูแลทั้งหมด</Text>
+          <Icon icon={ArrowDownIcon} size={18} />
         </Button>
       )}
     </View>
