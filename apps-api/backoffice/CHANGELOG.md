@@ -1,5 +1,11 @@
 # @api/backoffice
 
+## 1.32.0
+
+### Minor Changes
+
+- [#624](https://github.com/PPLEThai/pple-today/pull/624) [`fa2b916`](https://github.com/PPLEThai/pple-today/commit/fa2b916129a4cec0e18316dbe8a8257e16a61fc3) Thanks [@PanJ](https://github.com/PanJ)! - Serve `/activities/*` from PPLE Act through the pple-platform: browsing and filtering coming events, the event page, the signed-in person's registrations and tickets, saved events and journey. It needs `PPLE_BRIDGE_KEY`; without it `/activities/status` answers `enabled: false` and the other routes 503. `enabled` turns on when PPLE Act answers `production: true`, or with `PPLE_ACTIVITY_PREVIEW=true` on a test environment.
+
 ## 1.31.1
 
 ### Patch Changes
