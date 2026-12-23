@@ -1,4 +1,5 @@
 import { Value } from '@sinclair/typebox/value'
+import { err, ok } from 'neverthrow'
 import { describe, expect, test, vi } from 'vitest'
 
 import {
@@ -24,7 +25,7 @@ import {
   GetMyActivitiesResponse,
 } from './models'
 import { PlatformClient } from './platform-client'
-import { ActivityService } from './services'
+import { ActivityService, parsePreviewRoles } from './services'
 
 // The plugin at the foot of services.ts reads these when imported.
 vi.mock('../../plugins/config', async () => {
@@ -46,7 +47,7 @@ const down: Route = () =>
 
 const setup = (
   changes: Record<string, Route | null> = {},
-  options: { bridgeKey?: string; now?: string; preview?: boolean } = {}
+  options: { bridgeKey?: string; now?: string; preview?: boolean; previewRoles?: string[] } = {}
 ) => {
   const routes = allRoutes()
   for (const [name, route] of Object.entries(changes)) {
@@ -69,6 +70,7 @@ const setup = (
     { warn },
     {
       preview: options.preview,
+      previewRoles: options.previewRoles,
       now: () => clock.now,
     }
   )
@@ -259,6 +261,53 @@ describe('getStatus', () => {
     clock.now += 5 * 60_000
 
     expect(await service.getStatus()).toEqual({ enabled: true })
+  })
+
+  describe('preview roles', () => {
+    const previewRoles = ['pple-ad:platform:admin']
+
+    test.each<[string, string[], boolean]>([
+      ['holds the role', ['pple-ad:hq', 'pple-ad:platform:admin'], true],
+      ['holds others', ['pple-ad:hq', 'pple-ad:ppleToday:admin'], false],
+      ['has no active role', [], false],
+    ])('while Act is off, a caller who %s', async (_name, roles, enabled) => {
+      const { service } = setup(act(false), { previewRoles })
+
+      expect(await service.getStatus(async () => ok(roles))).toEqual({ enabled })
+    })
+
+    test('are off when signed out or when the roles cannot be read', async () => {
+      const { service } = setup(act(false), { previewRoles })
+
+      expect(await service.getStatus()).toEqual({ enabled: false })
+      expect(await service.getStatus(async () => err('sso down'))).toEqual({ enabled: false })
+    })
+
+    test('work while Act cannot be reached', async () => {
+      const { service } = setup({ [STATUS]: down }, { previewRoles })
+
+      expect(await service.getStatus(async () => ok(previewRoles))).toEqual({ enabled: true })
+    })
+
+    test.each<[string, boolean, string[] | undefined]>([
+      ['Act is on', true, previewRoles],
+      ['no role previews', false, undefined],
+    ])('are not asked for when %s', async (_name, production, roles) => {
+      const { service } = setup(act(production), { previewRoles: roles })
+      const readRoles = vi.fn(async () => ok(['pple-ad:platform:admin']))
+
+      expect(await service.getStatus(readRoles)).toEqual({ enabled: production })
+      expect(readRoles).not.toHaveBeenCalled()
+    })
+
+    test.each<[string | undefined, string[]]>([
+      [undefined, []],
+      ['', []],
+      ['platform:admin', ['pple-ad:platform:admin']],
+      [' platform:admin , pple-ad:hq,', ['pple-ad:platform:admin', 'pple-ad:hq']],
+    ])('are read from %j', (value, roles) => {
+      expect(parsePreviewRoles(value)).toEqual(roles)
+    })
   })
 
   test('leaves the other routes working while off', async () => {

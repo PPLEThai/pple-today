@@ -10,12 +10,12 @@ Code: `apps-api/backoffice/src/modules/platform-bridge/`.
 The Bridge is **`proud-ruby-toucan`** ("PPLE Today", run by พรรคประชาชน),
 Bridge Address `https://today-v2-api.peoplesparty.or.th`, created 2026-12-04.
 
-| Path | What it does |
-| --- | --- |
-| `GET /.pple/deploy-probe` | Echoes `x-pple-deploy-probe`. |
-| `GET /.pple/declaration` | What PPLE Today provides (`declaration.ts`). Read only on `pple bridge refresh`. |
-| `POST /.pple/registry/global-feed/items` | One Sweep page of the global feed Dataset. |
-| `GET /.pple/registry/visible-mini-apps` | The visible mini-apps Service. |
+| Path                                     | What it does                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /.pple/deploy-probe`                | Echoes `x-pple-deploy-probe`.                                                    |
+| `GET /.pple/declaration`                 | What PPLE Today provides (`declaration.ts`). Read only on `pple bridge refresh`. |
+| `POST /.pple/registry/global-feed/items` | One Sweep page of the global feed Dataset.                                       |
+| `GET /.pple/registry/visible-mini-apps`  | The visible mini-apps Service.                                                   |
 
 Every request, handled or not, is answered `401` unless its `v2` signature
 checks out against `PPLE_BRIDGE_SIGNING_SECRET`. With the variable unset,
@@ -44,9 +44,9 @@ PPLE Today is also a Consumer: the backoffice calls PPLE Act through the
 platform for the `/activities/*` routes (`docs/activity-redesign.md`). Code:
 `apps-api/backoffice/src/modules/activity/`.
 
-| Entry | What for | Access |
-| --- | --- | --- |
-| `act/events` (Dataset, public) | Browsing, filters, the switch. Kept on each pod for 5 minutes. | No approval. |
+| Entry                                                | What for                                                                    | Access                                                                                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `act/events` (Dataset, public)                       | Browsing, filters, the switch. Kept on each pod for 5 minutes.              | No approval.                                                                                                                  |
 | `act/my-activities` (Service, `userToken: required`) | What one person registered for, tickets, saved events, journey. Never kept. | `pple request use act/my-activities --app proud-ruby-toucan`, approved by a Platform Admin; the Bridge must be at least Beta. |
 
 Variables, in the same secret as the signing secret:
@@ -54,6 +54,8 @@ Variables, in the same secret as the signing secret:
 - `PPLE_BRIDGE_KEY`: the Bridge Key. Unset, `/activities/status` answers off and
   the other routes 503.
 - `PPLE_SERVICES_BASE_URL`: default `https://services.ppleth.ai`.
+- `PPLE_ACTIVITY_PREVIEW_ROLES`: AD roles or extra roles that see the screens early,
+  production included (`platform:admin`).
 - `PPLE_ACTIVITY_PREVIEW`: `true` on test environments only, to show the screens
   before PPLE Act answers `production: true`.
 

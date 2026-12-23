@@ -34,9 +34,15 @@ export const ActivityController = new Elysia({
   .use([AuthGuardPlugin, ActivityServicePlugin])
   .get(
     '/status',
-    async ({ status, activityService }) => status(200, await activityService.getStatus()),
+    async ({ status, set, headers, authGuard, activityService }) => {
+      set.headers['cache-control'] = PERSONAL
+      const readRoles = headers.authorization
+        ? () => authGuard.getAdVisibleRoles(headers)
+        : undefined
+      return status(200, await activityService.getStatus(readRoles))
+    },
     {
-      detail: { summary: 'Whether the app shows the PPLE Act screens' },
+      detail: { summary: 'Whether the app shows the PPLE Act screens to the caller' },
       response: { 200: GetActivityStatusResponse },
     }
   )

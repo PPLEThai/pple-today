@@ -19,12 +19,23 @@ at the top of every answer of `act/my-activities`.
 
 `GET /activities/status` answers `enabled: true` when the Bridge Key is set and
 `act/events/status` says `production: true` (or `PPLE_ACTIVITY_PREVIEW=true`, for
-test environments). While it is not true, the app shows today's กิจกรรม tab,
+test environments, or the caller holds a role in `PPLE_ACTIVITY_PREVIEW_ROLES`,
+see below). While it is not true, the app shows today's กิจกรรม tab,
 event lists, หน้าแรก and ฉัน tab exactly as they are now, from the old
 `/events` routes. Nothing in the app needs a release at the move.
 
 The phone remembers the last answer, so the tab does not flip at launch or
 without a network. It starts as off.
+
+### Trying it in production first
+
+`PPLE_ACTIVITY_PREVIEW_ROLES=platform:admin` turns the switch on for people whose
+active role carries that role or extra role, and for nobody else. The app sends
+the sign-in with `/activities/status`, so the store build needs no change. Close
+the app and open it again after signing in. What they do is real, in PPLE Act's
+copy. After signing out, the phone keeps the last answer until it asks again (5
+minutes, or back from the background). While PPLE Act is off, every signed-in
+`/activities/status` asks the SSO for roles, so unset it after the move.
 
 ## Data flow
 

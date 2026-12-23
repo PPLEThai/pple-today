@@ -66,7 +66,7 @@ export type ActivityTeamEvent = Static<typeof ActivityTeamEvent>
 export const GetActivityStatusResponse = t.Object({
   enabled: t.Boolean({
     description:
-      'Whether the app shows the PPLE Act screens. false: PPLE Act is not the real source yet, cannot be reached, or is not configured here, so the app keeps its old กิจกรรม tab.',
+      'Whether the app shows the PPLE Act screens to the caller. false: PPLE Act is not the real source yet (and the caller holds no preview role), cannot be reached, or is not configured here, so the app keeps its old กิจกรรม tab.',
   }),
 })
 export type GetActivityStatusResponse = Static<typeof GetActivityStatusResponse>
