@@ -1,5 +1,11 @@
 # @client/mobile
 
+## 2.23.2
+
+### Patch Changes
+
+- [#630](https://github.com/PPLEThai/pple-today/pull/630) [`ec1593a`](https://github.com/PPLEThai/pple-today/commit/ec1593a4e35c7245d594b24682cd8d467f025f85) Thanks [@PanJ](https://github.com/PanJ)! - Title the page ประวัติการเข้าร่วม when it is opened from the ฉัน tab, and give ดูกิจกรรมที่คุณดูแลทั้งหมด a down arrow in place of the count
+
 ## 2.23.1
 
 ### Patch Changes
