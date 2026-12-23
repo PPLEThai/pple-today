@@ -59,6 +59,7 @@ import { useFacebookPagesQuery } from '@app/libs/facebook'
 import { miniAppRoute } from '@app/utils/mini-app'
 
 import { ActivityCard } from './activity/activity-card'
+import { ActivityPlayground } from './activity/activity-playground'
 import { AuthPlayground } from './auth-playground'
 import { AvatarPPLEFallback } from './avatar-pple-fallback'
 import { ElectionCard, ElectionDetailCard, ElectionStatusBadge } from './election/election-card'
@@ -76,6 +77,7 @@ export function Playground() {
         <View className="flex flex-row items-center justify-between">
           <H1 className="font-inter-bold">Playground</H1>
         </View>
+        <ActivityPlayground />
         <View className="flex flex-col gap-2">
           <H2 className="font-inter-bold">Font</H2>
           <View className="flex flex-col gap-1">
