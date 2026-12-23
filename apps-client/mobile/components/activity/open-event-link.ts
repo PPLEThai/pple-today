@@ -1,5 +1,6 @@
 import { toast } from '@pple-today/ui/toast'
 
+import { openableWebUrl } from '@app/utils/activity-home'
 import { openUrl } from '@app/utils/link'
 
 /**
@@ -7,9 +8,10 @@ import { openUrl } from '@app/utils/link'
  * only. Neither the link nor the error is logged: for an online event it can be
  * a meeting link.
  */
-export async function openEventLink(url: string) {
+export async function openEventLink(link: string | null) {
   try {
-    if (!/^https?:\/\//i.test(url)) throw new Error('Not a web link')
+    const url = openableWebUrl(link)
+    if (!url) throw new Error('Not a web link')
     await openUrl(url)
   } catch {
     toast.error({ text1: 'เปิดลิงก์ไม่สำเร็จ' })

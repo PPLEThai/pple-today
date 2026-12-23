@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { TicketCardState } from './activity'
-import { homeTicket, openableMapUrl } from './activity-home'
+import { homeTicket, openableWebUrl } from './activity-home'
 
 const registration = {} as Extract<TicketCardState, { kind: 'today' }>['registration']
 
@@ -28,18 +28,18 @@ describe('homeTicket', () => {
   })
 })
 
-describe('openableMapUrl', () => {
+describe('openableWebUrl', () => {
   test('keeps http and https addresses', () => {
-    expect(openableMapUrl('https://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc')
-    expect(openableMapUrl('HTTP://maps.google.com')).toBe('HTTP://maps.google.com')
+    expect(openableWebUrl('https://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc')
+    expect(openableWebUrl('HTTP://maps.google.com')).toBe('HTTP://maps.google.com')
   })
 
   test('refuses anything else', () => {
-    expect(openableMapUrl(null)).toBeNull()
-    expect(openableMapUrl('')).toBeNull()
-    expect(openableMapUrl('tel:0200000000')).toBeNull()
-    expect(openableMapUrl('javascript:alert(1)')).toBeNull()
-    expect(openableMapUrl('intent://maps#Intent;end')).toBeNull()
-    expect(openableMapUrl('maps.google.com')).toBeNull()
+    expect(openableWebUrl(null)).toBeNull()
+    expect(openableWebUrl('')).toBeNull()
+    expect(openableWebUrl('tel:0200000000')).toBeNull()
+    expect(openableWebUrl('javascript:alert(1)')).toBeNull()
+    expect(openableWebUrl('intent://maps#Intent;end')).toBeNull()
+    expect(openableWebUrl('maps.google.com')).toBeNull()
   })
 })

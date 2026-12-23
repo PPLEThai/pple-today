@@ -12,7 +12,7 @@ export function homeTicket(
   return card as HomeTicketState
 }
 
-/** `mapUrl` when the system may be asked to open it: http(s) only. */
-export function openableMapUrl(mapUrl: string | null): string | null {
-  return mapUrl && /^https?:\/\//i.test(mapUrl) ? mapUrl : null
+/** An organizer's link when the system may be asked to open it: http(s) only. */
+export function openableWebUrl(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null
 }

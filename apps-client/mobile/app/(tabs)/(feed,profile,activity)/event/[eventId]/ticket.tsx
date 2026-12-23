@@ -293,7 +293,7 @@ function Ticket({
           <QuickAction
             icon={MapIcon}
             label={event.online ? 'เข้าร่วม' : 'แผนที่'}
-            onPress={() => void openEventLink(event.mapUrl!)}
+            onPress={() => void openEventLink(event.mapUrl)}
           />
         )}
         {calendarAvailable && !over && (
