@@ -1,5 +1,11 @@
 # @client/mobile
 
+## 2.23.0
+
+### Minor Changes
+
+- [#624](https://github.com/PPLEThai/pple-today/pull/624) [`a7769bb`](https://github.com/PPLEThai/pple-today/commit/a7769bbb41e7f55c417666692b92d4329ec6c9dd) Thanks [@PanJ](https://github.com/PanJ)! - Redesign กิจกรรม around PPLE Act: a new กิจกรรม tab (กิจกรรมที่คุณดูแล, กิจกรรมของฉัน, to-dos and กิจกรรมเปิดรับ above ประกาศ and แบบสอบถาม), all events with search and filters, saved and registered events, a native event page and ticket (kept on the phone for doors with bad signal), PPLE Act inside the app for registering and managing, the ticket in อิเวนต์ตอนนี้ on หน้าแรก on the event day, and a กิจกรรมของฉัน card on the ฉัน tab. It all stays behind the switch: until `/activities/status` answers `enabled: true`, the app looks as it does today, so the move needs no release. It adds native modules (calendar and screen brightness), so it ships in a new store build.
+
 ## 2.22.0
 
 ### Minor Changes
